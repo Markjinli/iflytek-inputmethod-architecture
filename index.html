@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>讯飞输入法 15.0.19｜架构逻辑图</title>
+<style>
+:root{--bg:#f3f6fb;--ink:#17243a;--muted:#586b84;--line:#b5c4d7;--blue:#3478dc;--cyan:#159baa;--purple:#7856ca;--orange:#d98226;--green:#338868}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}.page{max-width:1500px;margin:auto;padding:24px}.head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:15px}.head h1{font-size:clamp(23px,3vw,34px);margin:0}.head p{margin:5px 0 0;color:var(--muted)}.hint{font-size:12px;color:var(--muted);text-align:right}.legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;background:#fff;border:1px solid #dbe3ee;border-radius:12px;margin-bottom:12px;font-size:12px;color:#465970}.key{display:flex;align-items:center;gap:7px}.line{width:25px;border-top:2px solid #607992}.line.ipc{border-top-style:dashed}.line.res{border-top-style:dotted}.swatch{width:10px;height:10px;border-radius:3px;background:var(--blue)}.canvas{overflow:auto;background:#fff;border:1px solid #dbe3ee;border-radius:16px;box-shadow:0 12px 35px #1d35500c}svg{display:block;width:100%;min-width:1050px;height:auto}.zone{fill:#f8faff;stroke:#d9e3ef;stroke-width:1.5}.zone-title{font-size:16px;font-weight:750;fill:#3d526c}.node{cursor:pointer;transition:opacity .15s,filter .15s}.node rect{stroke-width:1.5;rx:12}.node:hover rect,.node.active rect{stroke-width:3;filter:drop-shadow(0 3px 4px #20365322)}.node text{pointer-events:none}.title{font-size:15px;font-weight:750;fill:var(--ink)}.sub{font-size:11.5px;fill:#5b6d84}.tiny{font-size:10.5px;fill:#61748c}.blue rect{fill:#edf4ff;stroke:#7ba5e5}.cyan rect{fill:#eaf9fa;stroke:#68bbc2}.purple rect{fill:#f3efff;stroke:#a18bd9}.orange rect{fill:#fff5e9;stroke:#e2ad6c}.green rect{fill:#edf8f2;stroke:#82bba0}.neutral rect{fill:#f5f7fa;stroke:#b6c3d1}.edge{fill:none;stroke:#6b829e;stroke-width:2;marker-end:url(#arrow)}.edge.ipc{stroke:#7b61bd;stroke-dasharray:7 5;marker-end:url(#arrowP)}.edge.data{stroke:#2695a0;stroke-dasharray:2 5;stroke-linecap:round;marker-end:url(#arrowC)}.edge-label{font-size:10.5px;fill:#536983;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}.feedback{fill:none;stroke:#3478dc;stroke-width:1.8;marker-end:url(#arrowB)}.panel{display:flex;align-items:start;gap:12px;margin-top:12px;padding:12px 15px;background:#fff;border:1px solid #dbe3ee;border-radius:12px}.panel b{white-space:nowrap;color:#244d81}.panel span{color:#4f6179;font-size:13px}.foot{font-size:11px;color:#74839a;margin:11px 3px 0}.mobile{display:none}@media(max-width:700px){.page{padding:15px 10px}.head{align-items:start;flex-direction:column}.hint{text-align:left}.mobile{display:block}.desktop{display:none}.panel{display:block}.panel b{display:block;margin-bottom:4px}}
+</style>
+</head>
+<body><main class="page">
+<header class="head"><div><h1>讯飞输入法 15.0.19｜架构逻辑图</h1><p>一张图看清：启动装配、键盘输入主链路、Bundle 分工、跨进程支路与资源来源</p></div><div class="hint">实线：调用 / 数据流　虚线：IPC　点线：资源供给<br>点击模块节点，下方查看职责</div></header>
+<div class="legend"><span class="key"><i class="line"></i>调用 / 数据流</span><span class="key"><i class="line ipc"></i>跨进程 Binder / AIDL</span><span class="key"><i class="line res"></i>词库 / 模型 / 云资源</span><span class="key"><i class="swatch"></i>输入主链路</span><span class="key"><i class="swatch" style="background:var(--purple)"></i>语音与 AI</span><span class="key"><i class="swatch" style="background:var(--orange)"></i>设置与内容</span></div>
+<div class="canvas"><svg viewBox="0 0 1440 960" role="img" aria-label="讯飞输入法系统架构逻辑图">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b829e"/></marker><marker id="arrowP" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#7b61bd"/></marker><marker id="arrowC" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2695a0"/></marker><marker id="arrowB" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#3478dc"/></marker></defs>
+<!-- Zones -->
+<rect class="zone" x="24" y="25" width="1392" height="150" rx="16"/><text class="zone-title" x="44" y="53">① 应用启动与模块装配｜主进程 FlyApp</text>
+<rect class="zone" x="24" y="197" width="1392" height="270" rx="16"/><text class="zone-title" x="44" y="225">② 输入法主链路｜用户输入如何变成候选词</text>
+<rect class="zone" x="24" y="490" width="1392" height="218" rx="16"/><text class="zone-title" x="44" y="518">③ 引擎资源与增强｜解码依赖什么</text>
+<rect class="zone" x="24" y="731" width="1392" height="205" rx="16"/><text class="zone-title" x="44" y="759">④ 功能支路与独立进程｜语音、AI、设置、内容</text>
+<!-- top -->
+<g class="node blue" data-info="FlyApp 是 Android Application 入口；启动 FIGI 后由框架开始装配应用组件。"><rect x="65" y="76" width="190" height="72"/><text class="title" x="84" y="105">FlyApp</text><text class="sub" x="84" y="127">Application · 应用入口</text></g>
+<path class="edge" d="M255 112H322"/><text class="edge-label" x="269" y="101">启动</text>
+<g class="node blue" data-info="FIGI 为 OSGi 风格组件框架，管理 Bundle 启动、依赖 API 版本、ServiceBus 注册与降级。"><rect x="322" y="66" width="245" height="92"/><text class="title" x="343" y="96">FIGI 组件框架</text><text class="sub" x="343" y="119">Bundle 生命周期 · ServiceBus</text><text class="tiny" x="343" y="140">依赖匹配 / 版本降级 / 服务注册</text></g>
+<path class="edge" d="M567 112H623"/><text class="edge-label" x="574" y="100">装配 26 个 Bundle</text>
+<g class="node neutral" data-info="Bundle 按功能切分；inpackage 随 APK 常驻，singlebundle 可按策略通过 DexClassLoader 按需加载，stub 仅提供 API 占位。"><rect x="623" y="66" width="285" height="92"/><text class="title" x="644" y="96">Bundle 清单与加载器</text><text class="sub" x="644" y="119">inpackage 常驻 · singlebundle 按需</text><text class="tiny" x="644" y="140">stub 提供 ABI / API 占位</text></g>
+<path class="edge" d="M908 112H965"/><text class="edge-label" x="916" y="100">提供服务</text>
+<g class="node neutral" data-info="AndroidManifest 声明多个进程与组件；应用按输入、设置、内容、语音等职责拆分进程。"><rect x="965" y="66" width="385" height="92"/><text class="title" x="986" y="96">Android 组件与进程</text><text class="sub" x="986" y="119">579 Activity · 49 Service · 10 Receiver</text><text class="tiny" x="986" y="140">Binder / AIDL 连接跨进程服务</text></g>
+<!-- main chain -->
+<g class="node neutral" data-info="用户在目标应用编辑框中输入；IME 通过 Android InputMethod 接口与编辑器交换文本和光标上下文。"><rect x="60" y="286" width="175" height="88"/><text class="title" x="81" y="317">目标应用编辑框</text><text class="sub" x="81" y="341">文本上下文 / 光标位置</text></g>
+<path class="edge" d="M235 330H290"/><text class="edge-label" x="243" y="317">输入事件</text>
+<g class="node blue" data-info="FlyIME 是输入法服务入口，负责输入生命周期、候选栏和键盘 UI；imeProxy 将请求分发到相应实现。"><rect x="290" y="276" width="205" height="108"/><text class="title" x="312" y="308">FlyIME 输入法服务</text><text class="sub" x="312" y="333">键盘 / 候选栏 / imeProxy</text><text class="tiny" x="312" y="355">InputMethodService + InputConnection</text></g>
+<path class="edge" d="M495 330H550"/><text class="edge-label" x="501" y="317">编码与上下文</text>
+<g class="node cyan" data-info="smartengine 承载拼音、笔画、英文等解码，组合词典、用户词库和语言模型生成候选。"><rect x="550" y="276" width="205" height="108"/><text class="title" x="572" y="308">smartengine</text><text class="sub" x="572" y="333">多路解码 · 候选排序</text><text class="tiny" x="572" y="355">拼音 / 笔画 / 手写 / 英文</text></g>
+<path class="edge" d="M755 330H810"/><text class="edge-label" x="763" y="317">JNI 调用</text>
+<g class="node cyan" data-info="Native 核心库解析专有词典格式并运行解码、热词和模型能力；部分 AI 与 NLI 能力由单独 Native 库承担。"><rect x="810" y="276" width="220" height="108"/><text class="title" x="832" y="308">Native 引擎</text><text class="sub" x="832" y="333">generalcore JNI · maxengine</text><text class="tiny" x="832" y="355">NLI / intentengine 等扩展库</text></g>
+<path class="edge" d="M1030 330H1085"/><text class="edge-label" x="1038" y="317">候选结果</text>
+<g class="node blue" data-info="候选返回 FlyIME 显示；用户选择后通过 InputConnection 将文本提交到目标应用。"><rect x="1085" y="276" width="190" height="108"/><text class="title" x="1107" y="308">候选栏 → 上屏</text><text class="sub" x="1107" y="333">用户选择候选</text><text class="tiny" x="1107" y="355">InputConnection 提交文本</text></g>
+<path class="feedback" d="M1180 384V426H393V385"/><text class="edge-label" x="690" y="420">选词 / 更新编辑上下文，进入下一轮输入</text>
+<!-- resource dotted connectors behind -->
+<path class="edge data" d="M352 588V402H650V385"/><text class="edge-label" x="355" y="397">词库与模型</text>
+<path class="edge data" d="M710 588V404H690V385"/><text class="edge-label" x="706" y="397">個人词频 / 热词</text>
+<path class="edge data" d="M1073 588V402H920V385"/><text class="edge-label" x="956" y="397">场景 / 语义增强</text>
+<!-- resources -->
+<g class="node cyan" data-info="核心资源包括主词库、英文词库、手写识别模型、拼音映射和纠错数据；部分大词库为专有二进制格式。"><rect x="65" y="548" width="260" height="112"/><text class="title" x="87" y="580">本地词典与识别资源</text><text class="sub" x="87" y="605">主词库 · 英文 · 手写模型</text><text class="tiny" x="87" y="628">拼音映射 · 纠错 · CRC 校验回退</text></g>
+<g class="node green" data-info="E_PERSONAL_DICT 对应用户运行期词库；本地热词还包含短语、Emoji 联想、联系人姓氏等。"><rect x="385" y="548" width="260" height="112"/><text class="title" x="407" y="580">个性化与本地热词</text><text class="sub" x="407" y="605">用户词库 · 自定义短语</text><text class="tiny" x="407" y="628">纠错热词 · Emoji · 联系人词库</text></g>
+<g class="node orange" data-info="云端按需下发热词与领域词；分类词库可根据前台应用触发下载，具体内容不全部包含在 APK。"><rect x="705" y="548" width="260" height="112"/><text class="title" x="727" y="580">云端热词与分类词库</text><text class="sub" x="727" y="605">节日 / 领域 / 搜索热词</text><text class="tiny" x="727" y="628">请求下发 · 前台场景触发下载</text></g>
+<g class="node purple" data-info="NLI、搜索场景和 AI/GPT 引擎提供语义、意图和生成式能力，作为增强路径参与特定场景。"><rect x="1025" y="548" width="330" height="112"/><text class="title" x="1047" y="580">语义 / 场景 / AI 引擎</text><text class="sub" x="1047" y="605">NLI · 搜索场景 · GPT 类引擎</text><text class="tiny" x="1047" y="628">由对应 Bundle 与 Native 库承载</text></g>
+<!-- extension processes -->
+<g class="node purple" data-info="speechengine 提供语音解码；speechnote 在独立进程承载语音速记和录音相关界面与服务。"><rect x="60" y="787" width="235" height="96"/><text class="title" x="81" y="818">speechengine</text><text class="sub" x="81" y="842">语音识别 / 解码</text><text class="tiny" x="81" y="862">主进程 · Native 语音库</text></g>
+<g class="node purple" data-info="speechnote 运行在独立进程，提供语音速记与录音；语音底层使用识别、端点检测与编解码库。"><rect x="335" y="787" width="235" height="96"/><text class="title" x="356" y="818">speechnote 进程</text><text class="sub" x="356" y="842">语音速记 / 录音</text><text class="tiny" x="356" y="862">speechlib · EVad · Opus</text></g>
+<path class="edge ipc" d="M295 835H335"/><text class="edge-label" x="294" y="823">服务调用</text>
+<g class="node purple" data-info="clientllm 与 aitalk 承载端侧大模型对话、AI 通话等能力；通过独立进程或组件服务与主应用协作。"><rect x="610" y="787" width="235" height="96"/><text class="title" x="631" y="818">clientllm / aitalk</text><text class="sub" x="631" y="842">端侧 LLM · AI 通话</text><text class="tiny" x="631" y="862">独立组件 / 进程协作</text></g>
+<g class="node orange" data-info="settingsnew 承载设置、皮肤和商城等大量界面；effects 提供主题特效，常由 settings 进程运行。"><rect x="885" y="787" width="235" height="96"/><text class="title" x="906" y="818">settingsnew / effects</text><text class="sub" x="906" y="842">设置 · 皮肤 · 主题特效</text><text class="tiny" x="906" y="862">settings 进程（组件最多）</text></g>
+<g class="node orange" data-info="mmp 承载 ViaFly 内容生态与 X5 WebView；minigame、search 等 Bundle 扩展小游戏、搜索和增值业务。"><rect x="1160" y="787" width="220" height="96"/><text class="title" x="1181" y="818">mmp / minigame</text><text class="sub" x="1181" y="842">内容生态 · X5 · 小游戏</text><text class="tiny" x="1181" y="862">mmp / settings 等进程</text></g>
+<!-- IPC bus -->
+<path class="edge ipc" d="M450 787V748H180V660"/><path class="edge ipc" d="M728 787V748H245V660"/><path class="edge ipc" d="M1000 787V720H1200V158"/><path class="edge ipc" d="M1270 787V724H1320V158"/>
+<text class="edge-label" x="492" y="744">Binder / AIDL：跨进程服务、资源与功能请求</text>
+<g class="node neutral" data-info="网络、存储、登录、崩溃采集、广告、WebView 与 Android 系统服务提供通用基础能力。"><rect x="60" y="895" width="1320" height="25" style="rx:8"/><text class="sub" x="80" y="912">横向基础设施：Android 系统服务 · OkHttp / MMKV / Room · 登录 SDK · 广告 SDK · X5 WebView · xCrash / 安全组件（按需被各模块调用）</text></g>
+</svg></div>
+<div class="panel"><b id="focusTitle">读图提示</b><span id="focusText">从上方 FlyApp → FIGI 看启动装配；中间沿蓝绿色主链路从编辑框读到候选上屏；下方虚线表示独立进程之间通过 Binder / AIDL 通信。点击任意模块节点可查看其职责。</span></div>
+<p class="foot">依据《架构与模块分析.md》整理。图中展示主要关系与职责边界；实际运行时的动态下发资源、具体调用时序会随场景变化。</p>
+</main>
+<script>
+const nodes=[...document.querySelectorAll('.node')], title=document.getElementById('focusTitle'), text=document.getElementById('focusText');
+nodes.forEach(n=>n.addEventListener('click',()=>{nodes.forEach(x=>x.classList.remove('active'));n.classList.add('active');title.textContent=n.querySelector('.title')?.textContent||'模块说明';text.textContent=n.dataset.info||''}));
+</script></body></html>
