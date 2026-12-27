@@ -1,0 +1,2715 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>讯飞输入法 15.0.19｜8 种系统架构视图</title>
+<style>
+:root{
+  --ink:#17243a;--muted:#586b84;--line:#d6e0ec;--blue:#3478dc;--cyan:#159baa;
+  --purple:#7856ca;--orange:#d98226;--green:#338868;--bg:#f3f6fb;--card:#fff;--soft:#f6f9fd;
+  --navy:#162e50;--shadow:0 14px 38px rgba(28,48,78,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit}
+.page{max-width:1380px;margin:0 auto;padding:26px 22px 48px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:30px 34px;background:linear-gradient(120deg,#132a49,#1e4a80 58%,#2a719e);color:#fff}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,#000,transparent 82%)}
+.hero>*{position:relative}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b9d7fb;font-weight:700}
+.hero h1{font-size:clamp(26px,4vw,40px);line-height:1.18;margin:8px 0 10px;letter-spacing:-.02em}
+.hero p{margin:0;max-width:820px;color:#d7e7fb;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.chip{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:99px;padding:4px 11px;font-size:12px;color:#e3effe}
+.tabbar{position:sticky;top:0;z-index:20;margin:16px 0 18px;padding:8px;background:rgba(243,246,251,.9);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px rgba(28,48,78,.05)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid transparent;background:transparent;border-radius:11px;padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:7px;color:#43566f;font-size:13px;white-space:nowrap;transition:.15s}
+.tab:hover{background:#eaf1fa;color:#255b9e}
+.tab .n{font-size:10px;font-weight:800;color:#8295ad;letter-spacing:.04em}
+.tab.active{background:#fff;border-color:#cbd9ea;color:#1d5ba8;box-shadow:0 3px 10px rgba(37,74,124,.08)}
+.tab.active .n{color:#3478dc}
+.view-panel[hidden]{display:none!important}
+.view-panel{animation:fade .18s ease}
+.mobile-hint{display:none;margin:-6px 2px 12px;color:#6a7f98;font-size:12px}
+@keyframes fade{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:4px 2px 12px;flex-wrap:wrap}
+.view-head .kicker{display:block;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--blue);font-weight:800;margin-bottom:3px}
+.view-head h2{font-size:clamp(20px,2.6vw,28px);line-height:1.25;margin:0;letter-spacing:-.01em}
+.view-head p{margin:0;color:var(--muted);font-size:13px;max-width:720px}
+.diagram-scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:8px}
+.diagram-scroll svg{display:block;width:100%;height:auto}
+.view-notes{margin:12px 2px 0;padding:12px 15px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;color:#42566f;font-size:13px}
+.view-notes b{color:#244d81}
+.view-notes ul{margin:6px 0 0;padding-left:19px}
+.view-notes li{margin:3px 0}
+.jump{border:1px solid #bfd2e9;background:#f3f8ff;color:#2460a6;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+.jump:hover{background:#e4f0ff;border-color:#7fa9dd}
+.view-nav{display:flex;justify-content:space-between;gap:12px;margin-top:18px}
+.view-nav button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 14px;font-size:13px;color:#35506f;cursor:pointer;box-shadow:0 4px 14px rgba(28,48,78,.04)}
+.view-nav button:hover{border-color:#8fb2dd;color:#1d5ba8}
+.view-nav button[disabled]{opacity:.35;cursor:default}
+.foot{margin:26px 2px 0;color:#74849a;font-size:11px;line-height:1.7}
+@media(max-width:760px){
+  .page{padding:14px 10px 34px}
+  .hero{padding:23px 19px;border-radius:19px}
+  .hero p{font-size:13px}
+  .tabbar{top:6px;margin:12px 0 14px;padding:6px;border-radius:14px}
+  .tab{padding:7px 10px;font-size:12px}
+  .mobile-hint{display:block}
+  .view-head{gap:6px;align-items:flex-start;flex-direction:column}
+  .diagram-scroll{border-radius:14px;padding:4px}
+  .view-notes{padding:11px 12px}
+}
+@media print{
+  body{background:#fff}
+  .tabbar,.view-nav,.hero .chips{display:none}
+  .view-panel[hidden]{display:block!important}
+  .view-panel{page-break-after:always}
+  .diagram-scroll{box-shadow:none;overflow:visible}
+}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="hero">
+  <div class="eyebrow">iFlytek Input Method 15.0.19 · Architecture Views</div>
+  <h1>讯飞输入法系统架构：8 种可视化视图</h1>
+  <p>同一份静态分析报告，换成 8 个观察角度：系统由什么组成、如何分层、数据怎样流动、一次输入怎样调用、模块如何依赖、运行在哪些进程、数据实体如何关联，以及 arc42 文档全景。</p>
+  <div class="chips"><span class="chip">com.iflytek.inputmethod</span><span class="chip">Android · arm64-v8a</span><span class="chip">26 个 FIGI Bundle</span><span class="chip">约 14 个进程</span><span class="chip">31 个 Native .so</span></div>
+</header>
+
+<nav class="tabbar" aria-label="架构视图切换">
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-view="c4" aria-selected="true"><span class="n">01</span>C4 模型</button>
+    <button class="tab" role="tab" data-view="layered" aria-selected="false"><span class="n">02</span>分层架构</button>
+    <button class="tab" role="tab" data-view="dfd" aria-selected="false"><span class="n">03</span>数据流图</button>
+    <button class="tab" role="tab" data-view="sequence" aria-selected="false"><span class="n">04</span>时序图</button>
+    <button class="tab" role="tab" data-view="dependency" aria-selected="false"><span class="n">05</span>依赖关系</button>
+    <button class="tab" role="tab" data-view="deployment" aria-selected="false"><span class="n">06</span>部署架构</button>
+    <button class="tab" role="tab" data-view="er" aria-selected="false"><span class="n">07</span>实体关系</button>
+    <button class="tab" role="tab" data-view="arc42" aria-selected="false"><span class="n">08</span>arc42</button>
+  </div>
+</nav>
+<div class="mobile-hint">手机端：图形区域可左右滑动查看完整内容</div>
+
+<section class="view-panel" id="view-c4" data-view="c4">
+  <style>
+    #view-c4{color:var(--ink);}
+    #view-c4 .view-head{display:block;margin-bottom:18px;}
+    #view-c4 .view-head h2{margin:6px 0 8px;font-size:26px;line-height:1.25;letter-spacing:-.2px;}
+    #view-c4 .view-head p{margin:0;max-width:860px;color:var(--muted);line-height:1.7;}
+    #view-c4 .c4-stack{display:flex;flex-direction:column;}
+    #view-c4 .c4-layer{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px 14px;box-shadow:0 1px 2px rgba(23,36,58,.04);}
+    #view-c4 .c4-l1{border-top:3px solid var(--blue);}
+    #view-c4 .c4-l2{border-top:3px solid var(--cyan);}
+    #view-c4 .c4-l3{border-top:3px solid var(--purple);}
+    #view-c4 .c4-l4{border-top:3px solid var(--orange);}
+    #view-c4 .c4-layer-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+    #view-c4 .c4-tag{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.4px;color:#fff;background:var(--blue);}
+    #view-c4 .c4-l2 .c4-tag{background:var(--cyan);}
+    #view-c4 .c4-l3 .c4-tag{background:var(--purple);}
+    #view-c4 .c4-l4 .c4-tag{background:var(--orange);}
+    #view-c4 .c4-layer-head h3{margin:0;font-size:17px;line-height:1.35;}
+    #view-c4 .c4-sub{color:var(--muted);font-size:13px;line-height:1.45;}
+    #view-c4 .diagram-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+    #view-c4 .c4-svg{display:block;width:100%;height:auto;min-width:820px;}
+    #view-c4 .c4-svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;}
+    #view-c4 .c4-box{stroke-width:1.4;}
+    #view-c4 .c4-box-strong{stroke-width:1.8;}
+    #view-c4 .c4-box-blue{fill:#eef5ff;stroke:#8fb5e6;}
+    #view-c4 .c4-box-cyan{fill:#eefafb;stroke:#86cbd2;}
+    #view-c4 .c4-box-orange{fill:#fff7ec;stroke:#e3b374;}
+    #view-c4 .c4-box-purple{fill:#f5f1ff;stroke:#b39ae6;}
+    #view-c4 .c4-box-gray{fill:#f4f6fa;stroke:#b7c3d4;}
+    #view-c4 .c4-box-green{fill:#eef8f3;stroke:#8cc4ae;}
+    #view-c4 .c4-boundary{fill:#f8fbff;stroke:#9fb6d1;stroke-width:1.4;stroke-dasharray:6 5;}
+    #view-c4 .c4-title{font-size:15px;font-weight:700;fill:var(--ink);}
+    #view-c4 .c4-text{font-size:12.5px;fill:var(--muted);}
+    #view-c4 .c4-small{font-size:11.5px;fill:var(--muted);}
+    #view-c4 .c4-head{font-size:12px;font-weight:700;fill:#6b7f99;letter-spacing:.3px;}
+    #view-c4 .c4-arrow{fill:none;stroke:#73869f;stroke-width:1.8;}
+    #view-c4 .c4-label{font-size:11.5px;fill:#5f728c;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;}
+    #view-c4 .c4-expand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 0;color:var(--muted);font-size:12px;line-height:1.25;}
+    #view-c4 .c4-expand svg{display:block;width:22px;height:24px;min-width:0;}
+    #view-c4 .c4-expand path{fill:none;stroke:#8ba0ba;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+    #view-c4 .view-notes{margin-top:16px;}
+    #view-c4 .view-notes ul{margin:8px 0 0;padding-left:20px;color:var(--muted);line-height:1.75;}
+    #view-c4 .view-notes li+li{margin-top:4px;}
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">01 / C4 Model</span>
+    <h2>讯飞输入法 15.0.19：从系统边界到代码实现</h2>
+    <p>用 C4 四层“逐层放大”看清整个系统由什么组成：L1 系统上下文 → L2 容器与进程 → L3 主进程组件 → L4 类、文件与 Native 库的映射。事实来自离线静态反编译报告，重点展示主进程链路，其他进程按职责归并。</p>
+  </div>
+
+  <div class="c4-stack">
+    <div class="c4-layer c4-l1">
+      <div class="c4-layer-head">
+        <span class="c4-tag">L1</span>
+        <h3>系统上下文</h3>
+        <span class="c4-sub">谁在使用，边界外依赖什么</span>
+      </div>
+      <div class="diagram-scroll">
+        <svg class="c4-svg" viewBox="0 0 1100 330" role="img" aria-label="C4 L1 系统上下文图：用户、讯飞输入法系统、目标应用编辑框、云端服务与 Android 系统">
+          <defs>
+            <marker id="c4-arr-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M1 1L9 5L1 9Z" fill="#73869f"/>
+            </marker>
+          </defs>
+          <g class="c4-arrow" marker-end="url(#c4-arr-1)">
+            <path d="M212 150H386"/>
+            <path d="M710 120L846 90"/>
+            <path d="M710 190L846 226"/>
+            <path d="M550 230V251"/>
+          </g>
+          <text x="298" y="140" text-anchor="middle" class="c4-label">按键 / 手势</text>
+          <text x="780" y="96" text-anchor="middle" class="c4-label">候选上屏</text>
+          <text x="780" y="222" text-anchor="middle" class="c4-label">云热词 · 内容 · 登录</text>
+          <text x="562" y="245" class="c4-label">IME 服务声明</text>
+
+          <rect x="40" y="108" width="170" height="84" rx="14" class="c4-box c4-box-gray"/>
+          <text x="125" y="142" text-anchor="middle" class="c4-title">用户</text>
+          <text x="125" y="165" text-anchor="middle" class="c4-text">在手机上输入</text>
+
+          <rect x="390" y="82" width="320" height="146" rx="18" class="c4-box c4-box-blue c4-box-strong"/>
+          <text x="550" y="118" text-anchor="middle" class="c4-title">讯飞输入法系统</text>
+          <text x="550" y="143" text-anchor="middle" class="c4-text">com.iflytek.inputmethod 15.0.19</text>
+          <text x="550" y="169" text-anchor="middle" class="c4-text">输入法服务 · 键盘 · 输入引擎</text>
+          <text x="550" y="194" text-anchor="middle" class="c4-text">语音 / AI / 内容扩展</text>
+          <text x="550" y="216" text-anchor="middle" class="c4-small">FIGI 组件框架 · 多进程</text>
+
+          <rect x="850" y="45" width="210" height="84" rx="14" class="c4-box c4-box-cyan"/>
+          <text x="955" y="78" text-anchor="middle" class="c4-title">目标应用编辑框</text>
+          <text x="955" y="101" text-anchor="middle" class="c4-text">文本上屏 / 编辑状态</text>
+
+          <rect x="850" y="190" width="210" height="86" rx="14" class="c4-box c4-box-orange"/>
+          <text x="955" y="221" text-anchor="middle" class="c4-title">云端服务</text>
+          <text x="955" y="244" text-anchor="middle" class="c4-text">热词下发 · 内容生态</text>
+          <text x="955" y="264" text-anchor="middle" class="c4-text">账号登录</text>
+
+          <rect x="390" y="253" width="320" height="60" rx="14" class="c4-box c4-box-purple"/>
+          <text x="550" y="278" text-anchor="middle" class="c4-title">Android 系统</text>
+          <text x="550" y="300" text-anchor="middle" class="c4-text">输入法框架 · 进程 / 私有存储</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="c4-expand" aria-hidden="true">
+      <svg viewBox="0 0 24 28"><path d="M12 2V23M4 15L12 23L20 15"/></svg>
+      <span>展开到 L2 · 容器与进程</span>
+    </div>
+
+    <div class="c4-layer c4-l2">
+      <div class="c4-layer-head">
+        <span class="c4-tag">L2</span>
+        <h3>容器与进程</h3>
+        <span class="c4-sub">系统内部按 Android 进程、Native 库与本地存储切分</span>
+      </div>
+      <div class="diagram-scroll">
+        <svg class="c4-svg" viewBox="0 0 1100 390" role="img" aria-label="C4 L2 容器图：主进程、settings、assist、mmp、speechnote、aitalk 等进程，Native 库、本地词库与云端">
+          <defs>
+            <marker id="c4-arr-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M1 1L9 5L1 9Z" fill="#73869f"/>
+            </marker>
+          </defs>
+
+          <rect x="20" y="22" width="790" height="343" rx="18" class="c4-boundary"/>
+          <text x="40" y="47" class="c4-head">讯飞输入法 15.0.19 · 容器边界（约 14 个进程）</text>
+          <text x="790" y="47" text-anchor="end" class="c4-small">跨进程：remote.*ProcessService + AIDL / Message.what</text>
+
+          <g class="c4-arrow" marker-end="url(#c4-arr-2)">
+            <path d="M160 187V238"/>
+            <path d="M267 292H293"/>
+            <path d="M812 190H868"/>
+          </g>
+          <text x="170" y="216" class="c4-label">JNI</text>
+          <text x="840" y="178" text-anchor="middle" class="c4-label">按需下发</text>
+
+          <rect x="45" y="65" width="230" height="120" rx="14" class="c4-box c4-box-blue"/>
+          <text x="160" y="93" text-anchor="middle" class="c4-title">主进程</text>
+          <text x="160" y="117" text-anchor="middle" class="c4-text">FlyIME · smartengine</text>
+          <text x="160" y="139" text-anchor="middle" class="c4-text">FIGI 组件框架</text>
+          <text x="160" y="162" text-anchor="middle" class="c4-small">101 组件 · 输入法服务与核心引擎</text>
+
+          <rect x="45" y="240" width="220" height="105" rx="14" class="c4-box c4-box-cyan"/>
+          <text x="155" y="270" text-anchor="middle" class="c4-title">Native 库 · 31 个 .so</text>
+          <text x="155" y="294" text-anchor="middle" class="c4-text">libgeneralcore-jni-v1001.so</text>
+          <text x="155" y="315" text-anchor="middle" class="c4-text">libmaxengine.so · libspeechlib.so</text>
+          <text x="155" y="335" text-anchor="middle" class="c4-small">设置 / 主题 · 语音 · 端侧模型</text>
+
+          <rect x="295" y="65" width="235" height="85" rx="14" class="c4-box c4-box-gray"/>
+          <text x="412" y="94" text-anchor="middle" class="c4-title">settings 进程</text>
+          <text x="412" y="116" text-anchor="middle" class="c4-text">设置 / 商城 / 皮肤 / 广告下载</text>
+          <text x="412" y="137" text-anchor="middle" class="c4-small">474 组件（最重）</text>
+
+          <rect x="545" y="65" width="235" height="85" rx="14" class="c4-box c4-box-gray"/>
+          <text x="662" y="94" text-anchor="middle" class="c4-title">assist 进程</text>
+          <text x="662" y="116" text-anchor="middle" class="c4-text">辅助 / 调度 / 静默下载 / 降级</text>
+          <text x="662" y="137" text-anchor="middle" class="c4-small">17 组件</text>
+
+          <rect x="295" y="165" width="152" height="60" rx="12" class="c4-box c4-box-green"/>
+          <text x="371" y="189" text-anchor="middle" class="c4-title">mmp 进程</text>
+          <text x="371" y="209" text-anchor="middle" class="c4-small">ViaFly + X5 · 20 组件</text>
+
+          <rect x="462" y="165" width="152" height="60" rx="12" class="c4-box c4-box-green"/>
+          <text x="538" y="189" text-anchor="middle" class="c4-title">speechnote</text>
+          <text x="538" y="209" text-anchor="middle" class="c4-small">语音速记 / 录音 · 22 组件</text>
+
+          <rect x="629" y="165" width="151" height="60" rx="12" class="c4-box c4-box-green"/>
+          <text x="704" y="189" text-anchor="middle" class="c4-title">aitalk 等进程</text>
+          <text x="704" y="209" text-anchor="middle" class="c4-small">AI 通话 / 插件 / SDK</text>
+
+          <rect x="295" y="240" width="485" height="105" rx="14" class="c4-box c4-box-purple"/>
+          <text x="537" y="270" text-anchor="middle" class="c4-title">本地词库与私有存储</text>
+          <text x="537" y="294" text-anchor="middle" class="c4-text">assets/internalDicts（21 个哈希文件）· assets/dict（4 个 .jet）</text>
+          <text x="537" y="316" text-anchor="middle" class="c4-text">运行期用户词库 / 自定义短语（应用私有目录）</text>
+          <text x="537" y="336" text-anchor="middle" class="c4-small">APK 内无 SQLite 数据库</text>
+
+          <rect x="870" y="130" width="200" height="130" rx="16" class="c4-box c4-box-orange"/>
+          <text x="970" y="162" text-anchor="middle" class="c4-title">云端服务</text>
+          <text x="970" y="186" text-anchor="middle" class="c4-text">云热词 / 分类词库下发</text>
+          <text x="970" y="207" text-anchor="middle" class="c4-text">ViaFly 内容生态</text>
+          <text x="970" y="228" text-anchor="middle" class="c4-text">账号登录</text>
+          <text x="970" y="248" text-anchor="middle" class="c4-small">不在 APK 内</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="c4-expand" aria-hidden="true">
+      <svg viewBox="0 0 24 28"><path d="M12 2V23M4 15L12 23L20 15"/></svg>
+      <span>展开到 L3 · 主进程组件</span>
+    </div>
+
+    <div class="c4-layer c4-l3">
+      <div class="c4-layer-head">
+        <span class="c4-tag">L3</span>
+        <h3>主进程组件</h3>
+        <span class="c4-sub">FlyApp / FIGI、FlyIME、imeProxy、键盘、smartengine 与 IPC</span>
+      </div>
+      <div class="diagram-scroll">
+        <svg class="c4-svg" viewBox="0 0 1100 390" role="img" aria-label="C4 L3 主进程组件图：FlyApp FIGI、FlyIME、imeProxy、候选栏键盘、smartengine、IPC 服务、语音内容接口">
+          <defs>
+            <marker id="c4-arr-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M1 1L9 5L1 9Z" fill="#73869f"/>
+            </marker>
+          </defs>
+
+          <rect x="20" y="22" width="800" height="345" rx="18" class="c4-boundary"/>
+          <text x="40" y="47" class="c4-head">主进程 · com.iflytek.inputmethod（101 组件）</text>
+          <text x="800" y="47" text-anchor="end" class="c4-small">跨进程：AIDL / Binder</text>
+
+          <g class="c4-arrow" marker-end="url(#c4-arr-3)">
+            <path d="M275 109H293"/>
+            <path d="M525 109H543"/>
+            <path d="M775 109H858"/>
+            <path d="M330 153L202 181"/>
+            <path d="M410 153V181"/>
+            <path d="M525 227H543"/>
+            <path d="M775 227H858"/>
+            <path d="M775 324L855 262"/>
+          </g>
+          <text x="817" y="99" text-anchor="middle" class="c4-label">输入连接</text>
+          <text x="420" y="171" class="c4-label">调用</text>
+          <text x="817" y="217" text-anchor="middle" class="c4-label">跨进程</text>
+
+          <rect x="45" y="65" width="230" height="88" rx="14" class="c4-box c4-box-blue"/>
+          <text x="160" y="96" text-anchor="middle" class="c4-title">FlyApp / FIGI</text>
+          <text x="160" y="120" text-anchor="middle" class="c4-text">OSGi 风格组件框架</text>
+          <text x="160" y="140" text-anchor="middle" class="c4-small">ServiceBus · IFIGI / IServiceCall</text>
+
+          <rect x="295" y="65" width="230" height="88" rx="14" class="c4-box c4-box-blue c4-box-strong"/>
+          <text x="410" y="96" text-anchor="middle" class="c4-title">FlyIME</text>
+          <text x="410" y="120" text-anchor="middle" class="c4-text">extends FlytekInputMethodService</text>
+          <text x="410" y="140" text-anchor="middle" class="c4-small">onCreate / onStartInput · imeProxy</text>
+
+          <rect x="545" y="65" width="230" height="88" rx="14" class="c4-box c4-box-blue"/>
+          <text x="660" y="96" text-anchor="middle" class="c4-title">imeProxy</text>
+          <text x="660" y="120" text-anchor="middle" class="c4-text">代理分发</text>
+          <text x="660" y="140" text-anchor="middle" class="c4-small">InputMethodImpl · InputConnection</text>
+
+          <rect x="45" y="183" width="230" height="88" rx="14" class="c4-box c4-box-cyan"/>
+          <text x="160" y="214" text-anchor="middle" class="c4-title">候选栏 / 键盘</text>
+          <text x="160" y="238" text-anchor="middle" class="c4-text">候选、皮肤主题</text>
+          <text x="160" y="258" text-anchor="middle" class="c4-small">按键音效 · 手势滑行</text>
+
+          <rect x="295" y="183" width="230" height="88" rx="14" class="c4-box c4-box-purple"/>
+          <text x="410" y="214" text-anchor="middle" class="c4-title">smartengine</text>
+          <text x="410" y="238" text-anchor="middle" class="c4-text">9 类引擎 · 拼音/笔画/手写</text>
+          <text x="410" y="258" text-anchor="middle" class="c4-small">本地词典 · CRC 校验 / 回退</text>
+
+          <rect x="545" y="183" width="230" height="88" rx="14" class="c4-box c4-box-orange"/>
+          <text x="660" y="214" text-anchor="middle" class="c4-title">IPC 服务</text>
+          <text x="660" y="238" text-anchor="middle" class="c4-text">remote.*ProcessService</text>
+          <text x="660" y="258" text-anchor="middle" class="c4-small">AIDL · Message.what 分发</text>
+
+          <rect x="45" y="295" width="730" height="58" rx="14" class="c4-box c4-box-green"/>
+          <text x="410" y="318" text-anchor="middle" class="c4-title">语音 / 内容接口</text>
+          <text x="410" y="339" text-anchor="middle" class="c4-text">speechengine · clientllm · aitalk · speechnote · mmp（跨进程调用）</text>
+
+          <rect x="860" y="65" width="200" height="88" rx="14" class="c4-box c4-box-gray"/>
+          <text x="960" y="96" text-anchor="middle" class="c4-title">Android 输入法框架</text>
+          <text x="960" y="120" text-anchor="middle" class="c4-text">InputMethodService</text>
+          <text x="960" y="140" text-anchor="middle" class="c4-small">InputConnection</text>
+
+          <rect x="860" y="183" width="200" height="88" rx="14" class="c4-box c4-box-gray"/>
+          <text x="960" y="214" text-anchor="middle" class="c4-title">其他进程</text>
+          <text x="960" y="238" text-anchor="middle" class="c4-text">settings · assist · mmp</text>
+          <text x="960" y="258" text-anchor="middle" class="c4-small">aitalk · speechnote</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="c4-expand" aria-hidden="true">
+      <svg viewBox="0 0 24 28"><path d="M12 2V23M4 15L12 23L20 15"/></svg>
+      <span>展开到 L4 · 代码与实现映射</span>
+    </div>
+
+    <div class="c4-layer c4-l4">
+      <div class="c4-layer-head">
+        <span class="c4-tag">L4</span>
+        <h3>代码与实现映射</h3>
+        <span class="c4-sub">把 L3 组件落到类、文件与 Native 库（静态反编译可见）</span>
+      </div>
+      <div class="diagram-scroll">
+        <svg class="c4-svg" viewBox="0 0 1100 430" role="img" aria-label="C4 L4 代码与实现映射：FlyIME、smartengine JNI、EngineConstants、ResourceFallbackHelper、dsg.java Bundle 清单与 libgeneralcore-jni-v1001.so">
+          <defs>
+            <marker id="c4-arr-4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M1 1L9 5L1 9Z" fill="#8a9cb4"/>
+            </marker>
+          </defs>
+
+          <text x="25" y="30" class="c4-head">L3 组件 / 关注点</text>
+          <text x="250" y="30" class="c4-head">类 · 文件 · Native 库</text>
+
+          <g class="c4-arrow" marker-end="url(#c4-arr-4)" stroke-width="1.4">
+            <path d="M237 75H248"/>
+            <path d="M237 137H248"/>
+            <path d="M237 199H248"/>
+            <path d="M237 261H248"/>
+            <path d="M237 323H248"/>
+            <path d="M237 385H248"/>
+          </g>
+
+          <rect x="25" y="48" width="210" height="54" rx="12" class="c4-box c4-box-blue"/>
+          <text x="130" y="80" text-anchor="middle" class="c4-title">输入法服务</text>
+          <rect x="250" y="48" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="71" class="c4-title">FlyIME</text>
+          <text x="266" y="92" class="c4-text">onCreate · onCreateInputView · onStartInput · imeProxy（com.iflytek.inputmethod.FlyIME）</text>
+
+          <rect x="25" y="110" width="210" height="54" rx="12" class="c4-box c4-box-cyan"/>
+          <text x="130" y="142" text-anchor="middle" class="c4-title">引擎 JNI</text>
+          <rect x="250" y="110" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="133" class="c4-title">smartengine + Native</text>
+          <text x="266" y="154" class="c4-text">libgeneralcore-jni-v1001.so（词典解析 / 热词 / 短语）· libmaxengine.so（端侧模型）· libiFlyNLI.so</text>
+
+          <rect x="25" y="172" width="210" height="54" rx="12" class="c4-box c4-box-purple"/>
+          <text x="130" y="204" text-anchor="middle" class="c4-title">词典与资源映射</text>
+          <rect x="250" y="172" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="195" class="c4-title">EngineConstants / SmartResConstants</text>
+          <text x="266" y="216" class="c4-text">哈希词库名 ↔ 词典语义 · SmartResCrcHelper（CRC 校验）· 内置词库 assets/internalDicts / assets/dict</text>
+
+          <rect x="25" y="234" width="210" height="54" rx="12" class="c4-box c4-box-orange"/>
+          <text x="130" y="266" text-anchor="middle" class="c4-title">回退与降级</text>
+          <rect x="250" y="234" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="257" class="c4-title">ResourceFallbackHelper / HcrFallbackHelper</text>
+          <text x="266" y="278" class="c4-text">app/mja.java · app/ti5.java · app/g4c.java · app/h4c.java · app/pa4.java</text>
+
+          <rect x="25" y="296" width="210" height="54" rx="12" class="c4-box c4-box-blue"/>
+          <text x="130" y="328" text-anchor="middle" class="c4-title">Bundle 清单</text>
+          <rect x="250" y="296" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="319" class="c4-title">app/dsg.java</text>
+          <text x="266" y="340" class="c4-text">26 个 FIGI Bundle 清单 · BundleInfoUtils · 导出为 bundle-manifest.json</text>
+
+          <rect x="25" y="358" width="210" height="54" rx="12" class="c4-box c4-box-green"/>
+          <text x="130" y="390" text-anchor="middle" class="c4-title">引擎类型与热词 IPC</text>
+          <rect x="250" y="358" width="825" height="54" rx="12" class="c4-box c4-box-gray"/>
+          <text x="266" y="381" class="c4-title">EngineConstants.E_* / EngineUtils</text>
+          <text x="266" y="402" class="c4-text">app/f95.java · app/i3c.java · app/k3c.java · app/wk6.java · app/mza.java</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li>先看 L1 的系统边界：讯飞输入法以 IME 服务接入 Android，用户在键盘上输入，候选内容上屏到目标应用编辑框；云端只负责按需提供热词、内容与登录。</li>
+      <li>再放大到 L2 容器：主进程承载 FlyIME + smartengine + FIGI（101 组件），settings 进程最重（474 组件），mmp / speechnote / aitalk 等把内容、语音速记和 AI 能力隔离到独立进程。</li>
+      <li>L3 聚焦主进程：FlyApp 启动 FIGI 组件框架；FlyIME 经 imeProxy / InputMethodImpl / InputConnection 对接 Android 输入法框架，向下驱动候选栏/键盘与 smartengine，并通过 IPC 服务连接其他进程。</li>
+      <li>L4 落到实现：FlyIME 是输入法服务入口，smartengine 的词典解析落在 libgeneralcore-jni-v1001.so，词典语义由 EngineConstants / SmartResConstants 映射，回退逻辑集中在 ResourceFallbackHelper / HcrFallbackHelper，Bundle 清单硬编码在 app/dsg.java。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-layered" data-view="layered">
+  <style>
+    #view-layered{color:var(--ink);}
+    #view-layered .view-head h2{margin:.25rem 0 .35rem;font-size:1.45rem;line-height:1.3;}
+    #view-layered .view-head p{margin:0 0 1rem;max-width:980px;color:var(--muted);line-height:1.65;}
+    #view-layered .diagram-scroll{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 6px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+    #view-layered svg{display:block;width:100%;height:auto;min-width:820px;}
+    #view-layered svg text{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei","Source Han Sans SC",sans-serif;}
+    #view-layered .ly-label{font-size:15px;font-weight:700;fill:#fff;}
+    #view-layered .ly-label-en{font-size:9.5px;letter-spacing:.06em;fill:#fff;opacity:.88;}
+    #view-layered .ly-title{font-size:12.5px;font-weight:700;fill:#17243a;}
+    #view-layered .ly-sub{font-size:10px;fill:#586b84;}
+    #view-layered .ly-title-sm{font-size:12px;font-weight:700;fill:#17243a;}
+    #view-layered .ly-sub-sm{font-size:9.5px;fill:#586b84;}
+    #view-layered .ly-note{font-size:10.5px;fill:#586b84;}
+    #view-layered .ly-arrow-label{font-size:11px;fill:#586b84;}
+    #view-layered .ly-foot{font-size:10.5px;fill:#586b84;}
+    #view-layered .cc-head{font-size:16px;font-weight:700;fill:#17243a;}
+    #view-layered .cc-sub{font-size:10.5px;fill:#586b84;}
+    #view-layered .cc-title{font-size:12.5px;font-weight:700;fill:#17243a;}
+    #view-layered .cc-text{font-size:10.5px;fill:#586b84;}
+    #view-layered code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:#eef3fa;padding:1px 4px;border-radius:4px;}
+    #view-layered .layered-cap{margin:.6rem 0 0;color:var(--muted);font-size:.8rem;line-height:1.5;}
+    #view-layered .view-notes{margin-top:1rem;}
+    #view-layered .view-notes ul{margin:.45rem 0 0;padding-left:1.15rem;line-height:1.7;color:var(--ink);}
+    #view-layered .view-notes li{margin:.35rem 0;}
+    #view-layered .view-notes li b{color:var(--ink);}
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">02 / Layered Architecture</span>
+    <h2>分层架构：从输入视图到 Native 引擎与基础设施</h2>
+    <p>讯飞输入法 15.0.19 由宿主 <code>FlyApp</code> 启动自研 FIGI 组件框架，把 26 个 Bundle 组织进约 14 个进程。下图自上而下展示交互/表现、业务/能力、服务/框架、引擎/数据、基础设施五层，以及贯穿各层的横切能力；箭头表示上层对下层的调用方向。</p>
+  </div>
+
+  <div class="diagram-scroll">
+    <svg viewBox="0 0 1100 700" role="img" aria-label="讯飞输入法 15.0.19 五层架构图：交互表现层、业务能力层、服务框架层、引擎数据层、基础设施层，右侧为横切能力栏">
+      <defs>
+        <marker id="layered-arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#6b7f99"/>
+        </marker>
+      </defs>
+
+      <!-- ============ 第 1 层：交互 / 表现层 ============ -->
+      <rect x="20" y="18" width="820" height="92" rx="14" fill="#f2f7fe" stroke="#c5d9f7"/>
+      <rect x="26" y="24" width="122" height="80" rx="11" fill="#3478dc"/>
+      <text x="87" y="60" text-anchor="middle" class="ly-label">交互 / 表现层</text>
+      <text x="87" y="78" text-anchor="middle" class="ly-label-en">PRESENTATION</text>
+
+      <rect x="158" y="42" width="180" height="44" rx="8" fill="#fff" stroke="#c5d9f7"/>
+      <text x="168" y="60" class="ly-title">FlyIME 键盘 · 候选栏</text>
+      <text x="168" y="77" class="ly-sub">输入视图 · 按键音效 · 手势</text>
+
+      <rect x="348" y="42" width="168" height="44" rx="8" fill="#fff" stroke="#c5d9f7"/>
+      <text x="358" y="60" class="ly-title">settingsnew 设置 / 商城</text>
+      <text x="358" y="77" class="ly-sub">settings 进程 · 267 Activity</text>
+
+      <rect x="526" y="42" width="148" height="44" rx="8" fill="#fff" stroke="#c5d9f7"/>
+      <text x="536" y="60" class="ly-title">speechnote 界面</text>
+      <text x="536" y="77" class="ly-sub">语音速记 · 19 Activity</text>
+
+      <rect x="684" y="42" width="146" height="44" rx="8" fill="#fff" stroke="#c5d9f7"/>
+      <text x="692" y="60" class="ly-title">minigame 小游戏</text>
+      <text x="692" y="77" class="ly-sub">172 Activity · 22 Service</text>
+
+      <!-- 箭头 1→2 -->
+      <line x1="430" y1="113" x2="430" y2="134" stroke="#6b7f99" stroke-width="1.8" marker-end="url(#layered-arrow)"/>
+      <text x="442" y="129" class="ly-arrow-label">调用</text>
+
+      <!-- ============ 第 2 层：业务 / 能力层 ============ -->
+      <rect x="20" y="140" width="820" height="104" rx="14" fill="#f6f2fd" stroke="#d8ccf2"/>
+      <rect x="26" y="146" width="122" height="92" rx="11" fill="#7856ca"/>
+      <text x="87" y="188" text-anchor="middle" class="ly-label">业务 / 能力层</text>
+      <text x="87" y="206" text-anchor="middle" class="ly-label-en">BUSINESS</text>
+
+      <rect x="158" y="160" width="140" height="44" rx="8" fill="#fff" stroke="#d8ccf2"/>
+      <text x="168" y="178" class="ly-title">main</text>
+      <text x="168" y="195" class="ly-sub">主逻辑 · 194 ability</text>
+
+      <rect x="308" y="160" width="120" height="44" rx="8" fill="#fff" stroke="#d8ccf2"/>
+      <text x="318" y="178" class="ly-title">speechengine</text>
+      <text x="318" y="195" class="ly-sub">语音解码 · hasSO</text>
+
+      <rect x="438" y="160" width="144" height="44" rx="8" fill="#fff" stroke="#d8ccf2"/>
+      <text x="448" y="178" class="ly-title">clientllm / aitalk</text>
+      <text x="448" y="195" class="ly-sub">AI 对话 / AI 通话</text>
+
+      <rect x="592" y="160" width="112" height="44" rx="8" fill="#fff" stroke="#d8ccf2"/>
+      <text x="602" y="178" class="ly-title">speechnote</text>
+      <text x="602" y="195" class="ly-sub">语音速记 · hasSO</text>
+
+      <rect x="714" y="160" width="116" height="44" rx="8" fill="#fff" stroke="#d8ccf2"/>
+      <text x="724" y="178" class="ly-title">mmp</text>
+      <text x="724" y="195" class="ly-sub">ViaFly 内容生态</text>
+
+      <text x="166" y="227" class="ly-note">Bundle 形态：inpackage 常驻 / singlebundle 按 launch 经 DexClassLoader 按需加载；*stub 仅提供 ABI 版本占位</text>
+
+      <!-- 箭头 2→3 -->
+      <line x1="430" y1="247" x2="430" y2="272" stroke="#6b7f99" stroke-width="1.8" marker-end="url(#layered-arrow)"/>
+      <text x="442" y="266" class="ly-arrow-label">调用</text>
+
+      <!-- ============ 第 3 层：服务 / 框架层 ============ -->
+      <rect x="20" y="278" width="820" height="104" rx="14" fill="#effafa" stroke="#bfe3e7"/>
+      <rect x="26" y="284" width="122" height="92" rx="11" fill="#0f7f8b"/>
+      <text x="87" y="326" text-anchor="middle" class="ly-label">服务 / 框架层</text>
+      <text x="87" y="344" text-anchor="middle" class="ly-label-en">SERVICE / FRAMEWORK</text>
+
+      <rect x="158" y="298" width="196" height="44" rx="8" fill="#fff" stroke="#bfe3e7"/>
+      <text x="168" y="316" class="ly-title">FIGI 组件框架</text>
+      <text x="168" y="333" class="ly-sub">ServiceBus · IFIGI / IServiceCall</text>
+
+      <rect x="364" y="298" width="228" height="44" rx="8" fill="#fff" stroke="#bfe3e7"/>
+      <text x="374" y="316" class="ly-title">跨进程 ProcessService / AIDL</text>
+      <text x="374" y="333" class="ly-sub">AIDL · *DegradeService · Message.what</text>
+
+      <rect x="602" y="298" width="228" height="44" rx="8" fill="#fff" stroke="#bfe3e7"/>
+      <text x="612" y="316" class="ly-title">基础服务 Bundle</text>
+      <text x="612" y="333" class="ly-sub">download2 · security · wordsplitter</text>
+
+      <text x="166" y="365" class="ly-note">约 14 个进程：主进程、settings、assist、mmp、speechnote、aitalk 等；跨进程调用经 AIDL / Message.what 分发</text>
+
+      <!-- 箭头 3→4 -->
+      <line x1="430" y1="385" x2="430" y2="406" stroke="#6b7f99" stroke-width="1.8" marker-end="url(#layered-arrow)"/>
+      <text x="442" y="401" class="ly-arrow-label">调用</text>
+
+      <!-- ============ 第 4 层：引擎 / 数据层 ============ -->
+      <rect x="20" y="412" width="820" height="112" rx="14" fill="#f1f9f5" stroke="#c3e2d5"/>
+      <rect x="26" y="418" width="122" height="100" rx="11" fill="#338868"/>
+      <text x="87" y="464" text-anchor="middle" class="ly-label">引擎 / 数据层</text>
+      <text x="87" y="482" text-anchor="middle" class="ly-label-en">ENGINE / DATA</text>
+
+      <rect x="158" y="426" width="200" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="168" y="441" class="ly-title-sm">smartengine · 9 类引擎</text>
+      <text x="168" y="456" class="ly-sub-sm">个人词库 / RNN / 热词 / AI / GPT</text>
+
+      <rect x="368" y="426" width="236" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="378" y="441" class="ly-title-sm">JNI Native 引擎</text>
+      <text x="378" y="456" class="ly-sub-sm">libgeneralcore-jni · libmaxengine · NLI</text>
+
+      <rect x="614" y="426" width="216" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="624" y="441" class="ly-title-sm">内置词典 · RNN · 映射</text>
+      <text x="624" y="456" class="ly-sub-sm">assets/internalDicts · 21 个哈希文件</text>
+
+      <rect x="158" y="470" width="210" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="168" y="485" class="ly-title-sm">用户词库 / 私有存储</text>
+      <text x="168" y="500" class="ly-sub-sm">运行期生成 · 应用私有目录</text>
+
+      <rect x="378" y="470" width="222" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="388" y="485" class="ly-title-sm">云端热词 / 分类词库</text>
+      <text x="388" y="500" class="ly-sub-sm">按需下发 · 按前台 App 触发下载</text>
+
+      <rect x="610" y="470" width="220" height="38" rx="8" fill="#fff" stroke="#c3e2d5"/>
+      <text x="620" y="485" class="ly-title-sm">本地热词 · 白名单</text>
+      <text x="620" y="500" class="ly-sub-sm">error_hot · dict_white_list.json</text>
+
+      <!-- 箭头 4→5 -->
+      <line x1="430" y1="527" x2="430" y2="548" stroke="#6b7f99" stroke-width="1.8" marker-end="url(#layered-arrow)"/>
+      <text x="442" y="543" class="ly-arrow-label">调用</text>
+
+      <!-- ============ 第 5 层：基础设施层 ============ -->
+      <rect x="20" y="554" width="820" height="112" rx="14" fill="#fdf7ef" stroke="#f0d6b8"/>
+      <rect x="26" y="560" width="122" height="100" rx="11" fill="#b86a17"/>
+      <text x="87" y="606" text-anchor="middle" class="ly-label">基础设施层</text>
+      <text x="87" y="624" text-anchor="middle" class="ly-label-en">INFRASTRUCTURE</text>
+
+      <rect x="158" y="574" width="170" height="44" rx="8" fill="#fff" stroke="#f0d6b8"/>
+      <text x="168" y="592" class="ly-title">Android 系统服务</text>
+      <text x="168" y="609" class="ly-sub">InputMethodService · Binder</text>
+
+      <rect x="338" y="574" width="158" height="44" rx="8" fill="#fff" stroke="#f0d6b8"/>
+      <text x="348" y="592" class="ly-title">OkHttp · MMKV · Room</text>
+      <text x="348" y="609" class="ly-sub">网络 / KV / 本地数据库</text>
+
+      <rect x="506" y="574" width="148" height="44" rx="8" fill="#fff" stroke="#f0d6b8"/>
+      <text x="516" y="592" class="ly-title">xCrash · X5 WebView</text>
+      <text x="516" y="609" class="ly-sub">崩溃采集 / H5 内核</text>
+
+      <rect x="664" y="574" width="166" height="44" rx="8" fill="#fff" stroke="#f0d6b8"/>
+      <text x="674" y="592" class="ly-title">广告 / 登录 SDK</text>
+      <text x="674" y="609" class="ly-sub">CSJ · 快手 · 广点通 等</text>
+
+      <text x="166" y="642" class="ly-note">三方 SDK：穿山甲 CSJ / 字节、快手联盟、广点通、腾讯 QQ 小游戏 / X5、微信 / QQ / 微博登录、电信一键登录</text>
+
+      <!-- ============ 右侧横切能力栏 ============ -->
+      <line x1="851" y1="90" x2="851" y2="654" stroke="#9fb3cc" stroke-width="1.4" stroke-dasharray="4 4"/>
+      <line x1="851" y1="156" x2="862" y2="156" stroke="#9fb3cc" stroke-width="1.4"/>
+      <line x1="851" y1="300" x2="862" y2="300" stroke="#9fb3cc" stroke-width="1.4"/>
+      <line x1="851" y1="444" x2="862" y2="444" stroke="#9fb3cc" stroke-width="1.4"/>
+      <line x1="851" y1="588" x2="862" y2="588" stroke="#9fb3cc" stroke-width="1.4"/>
+
+      <rect x="862" y="18" width="220" height="648" rx="14" fill="#f8fafd" stroke="#d6e0ec"/>
+      <text x="880" y="48" class="cc-head">横切能力</text>
+      <text x="880" y="66" class="cc-sub">贯穿各层 · 按需复用</text>
+      <line x1="876" y1="78" x2="1068" y2="78" stroke="#d6e0ec" stroke-width="1"/>
+
+      <!-- 横切 1 -->
+      <rect x="874" y="90" width="196" height="132" rx="10" fill="#fff" stroke="#d6e0ec"/>
+      <rect x="886" y="106" width="4" height="14" rx="2" fill="#338868"/>
+      <text x="898" y="118" class="cc-title">安全校验</text>
+      <line x1="886" y1="128" x2="1058" y2="128" stroke="#e6edf6" stroke-width="1"/>
+      <text x="886" y="150" class="cc-text">security Bundle</text>
+      <text x="886" y="172" class="cc-text">敏感词 / 繁简映射检查</text>
+      <text x="886" y="194" class="cc-text">liblwl.so 安全加固</text>
+
+      <!-- 横切 2 -->
+      <rect x="874" y="234" width="196" height="132" rx="10" fill="#fff" stroke="#d6e0ec"/>
+      <rect x="886" y="250" width="4" height="14" rx="2" fill="#b86a17"/>
+      <text x="898" y="262" class="cc-title">崩溃采集 / APM</text>
+      <line x1="886" y1="272" x2="1058" y2="272" stroke="#e6edf6" stroke-width="1"/>
+      <text x="886" y="294" class="cc-text">CrashCollector · APM 埋点</text>
+      <text x="886" y="316" class="cc-text">性能与异常采集</text>
+      <text x="886" y="338" class="cc-text">xCrash（libxcrash*.so）</text>
+
+      <!-- 横切 3 -->
+      <rect x="874" y="378" width="196" height="132" rx="10" fill="#fff" stroke="#d6e0ec"/>
+      <rect x="886" y="394" width="4" height="14" rx="2" fill="#7856ca"/>
+      <text x="898" y="406" class="cc-title">配置 / 主题皮肤</text>
+      <line x1="886" y1="416" x2="1058" y2="416" stroke="#e6edf6" stroke-width="1"/>
+      <text x="886" y="438" class="cc-text">settingsnew · effects</text>
+      <text x="886" y="460" class="cc-text">主题皮肤 / 特效配置</text>
+      <text x="886" y="482" class="cc-text">lib…settingsnew.so 13.38 MB</text>
+
+      <!-- 横切 4 -->
+      <rect x="874" y="522" width="196" height="132" rx="10" fill="#fff" stroke="#d6e0ec"/>
+      <rect x="886" y="538" width="4" height="14" rx="2" fill="#0f7f8b"/>
+      <text x="898" y="550" class="cc-title">权限与版本降级</text>
+      <line x1="886" y1="560" x2="1058" y2="560" stroke="#e6edf6" stroke-width="1"/>
+      <text x="886" y="582" class="cc-text">ABI 版本匹配 · EnableCode</text>
+      <text x="886" y="604" class="cc-text">*DegradeService 跨进程降级</text>
+      <text x="886" y="626" class="cc-text">词库 CRC 校验与回退</text>
+
+      <!-- 脚注 -->
+      <text x="20" y="691" class="ly-foot">注：图中仅列代表性模块；完整 26 个 Bundle 与组件清单见原始反编译报告。</text>
+    </svg>
+  </div>
+  <p class="layered-cap">箭头仅表示层间主要调用方向，不代表具体接口调用时序；同一层内模块可经 ServiceBus 或 IPC 协作。</p>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li><b>交互 / 表现层</b>：主进程的 <code>FlyIME</code> 承载键盘、候选栏与输入视图，<code>settingsnew</code> 负责设置与商城（267 个 Activity），<code>speechnote</code>、<code>minigame</code> 提供语音速记与小游戏页面；该层聚焦输入视图与页面呈现，词库解析与解码职责落在引擎/数据层。</li>
+      <li><b>业务 / 能力层</b>：能力以 FIGI Bundle 交付——<code>main</code> 聚合键盘主逻辑（194 个 ability），<code>speechengine</code> 提供语音解码，<code>clientllm / aitalk</code> 覆盖 AI 对话与通话，<code>speechnote</code>、<code>mmp</code> 覆盖语音速记与 ViaFly 内容生态；inpackage 常驻，singlebundle 经 DexClassLoader 按需加载。</li>
+      <li><b>服务 / 框架层与引擎 / 数据层</b>：FIGI ServiceBus 做 ABI 版本匹配与降级，跨进程经 <code>*ProcessService</code> + AIDL / <code>Message.what</code>；<code>smartengine</code> 与 JNI（<code>libgeneralcore-jni-v1001.so</code>、<code>libmaxengine.so</code> 等）解析内置词典、RNN 与映射，用户词库在运行期写入应用私有目录，云端热词与分类词库按需下发。</li>
+      <li><b>基础设施与横切能力</b>：底层依赖 Android 系统服务、OkHttp、MMKV、Room、xCrash、X5 WebView 及登录 / 广告 SDK；安全校验、崩溃采集 / APM、配置 / 主题皮肤、权限与版本降级不属于单一层，而是贯穿各层复用，例如词库 CRC 校验与回退机制、<code>*DegradeService</code> 提供跨进程降级通道。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-dfd" data-view="dfd">
+  <style>
+    #view-dfd {
+      color: var(--ink, #17243a);
+    }
+    #view-dfd .view-head {
+      margin-bottom: 12px;
+    }
+    #view-dfd .view-head h2 {
+      margin: 6px 0;
+      font-size: 22px;
+      line-height: 1.35;
+    }
+    #view-dfd .view-head p {
+      margin: 0;
+      color: var(--muted, #586b84);
+      font-size: 14px;
+      line-height: 1.65;
+      max-width: 880px;
+    }
+    #view-dfd .kicker {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 1px solid #c9e8e4;
+      border-radius: 999px;
+      background: #eaf7f6;
+      color: var(--cyan, #159baa);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    #view-dfd .dfd-note {
+      margin: 12px 0 0;
+      padding: 10px 13px;
+      border: 1px solid #ead3ab;
+      border-left: 4px solid var(--orange, #d98226);
+      border-radius: 8px;
+      background: #fff9ef;
+      color: #6a4a1c;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    #view-dfd .diagram-scroll {
+      margin: 14px 0 16px;
+      padding: 10px 10px 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--line, #d6e0ec);
+      border-radius: 14px;
+      background: var(--card, #fff);
+    }
+    #view-dfd .diagram-scroll svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 920px;
+    }
+    #view-dfd .dfd-canvas {
+      font-family: inherit;
+    }
+    #view-dfd .dfd-entity {
+      fill: #eef5fe;
+      stroke: #3478dc;
+      stroke-width: 1.6;
+    }
+    #view-dfd .dfd-process {
+      fill: #eefaf8;
+      stroke: #159baa;
+      stroke-width: 1.6;
+    }
+    #view-dfd .dfd-store-fill {
+      fill: #fbf6ee;
+      stroke: none;
+    }
+    #view-dfd .dfd-store-line {
+      fill: none;
+      stroke: #d98226;
+      stroke-width: 1.7;
+      stroke-linecap: square;
+    }
+    #view-dfd .dfd-flow {
+      fill: none;
+      stroke: #52657d;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #view-dfd .dfd-entity-title {
+      fill: #17243a;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-entity-sub {
+      fill: #586b84;
+      font-size: 11.2px;
+    }
+    #view-dfd .dfd-process-id {
+      fill: #0f7f8c;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-process-title {
+      fill: #17243a;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-process-sub {
+      fill: #586b84;
+      font-size: 11.2px;
+    }
+    #view-dfd .dfd-store-id {
+      fill: #a45f17;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-store-title {
+      fill: #17243a;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-store-sub {
+      fill: #586b84;
+      font-size: 11.2px;
+    }
+    #view-dfd .dfd-flow-label {
+      fill: #33475f;
+      font-size: 12px;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 3.2px;
+      stroke-linejoin: round;
+    }
+    #view-dfd .dfd-legend-bg {
+      fill: #f8fafd;
+      stroke: #d6e0ec;
+      stroke-width: 1.2;
+    }
+    #view-dfd .dfd-legend-title {
+      fill: #17243a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #view-dfd .dfd-legend-text {
+      fill: #33475f;
+      font-size: 12px;
+    }
+    #view-dfd .dfd-caveat-bg {
+      fill: #fff8ec;
+      stroke: #e8c88f;
+      stroke-width: 1.2;
+    }
+    #view-dfd .dfd-caveat-text {
+      fill: #6a4a1c;
+      font-size: 12px;
+    }
+    #view-dfd .view-notes {
+      padding: 12px 16px;
+      border: 1px solid var(--line, #d6e0ec);
+      border-radius: 12px;
+      background: var(--soft, #f6f9fd);
+      color: var(--ink, #17243a);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    #view-dfd .view-notes b {
+      color: var(--ink, #17243a);
+    }
+    #view-dfd .view-notes ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    #view-dfd .view-notes li {
+      margin: 4px 0;
+    }
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">03 / Data Flow Diagram</span>
+    <h2>Level 1 数据流图：一次输入如何穿过 FlyIME</h2>
+    <p>从外部实体出发，沿 6 个处理过程追踪按键与编辑上下文、编码请求、词典读取、候选列表、上屏文本、热词更新与资源请求/响应，回答“数据从哪里来、经过哪些处理、到哪里去”。</p>
+  </div>
+
+  <p class="dfd-note"><b>记号说明：</b>APK 内没有 SQLite 数据库；D1/D3 是 APK 内的文件资产，D2 是运行期应用私有目录。图中的数据存储只表示逻辑数据集合，不是物理数据库表。</p>
+
+  <div class="diagram-scroll">
+    <svg class="dfd-canvas" viewBox="0 0 1120 830" role="img" aria-label="讯飞输入法 Level 1 数据流图：外部实体、处理过程、数据存储与数据流">
+      <defs>
+        <marker id="dfd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#52657d"/>
+        </marker>
+      </defs>
+
+      <!-- 外部实体 -->
+      <rect class="dfd-entity" x="40" y="58" width="128" height="56" rx="4"/>
+      <text class="dfd-entity-title" x="104" y="91" text-anchor="middle">用户</text>
+
+      <rect class="dfd-entity" x="40" y="240" width="160" height="64" rx="4"/>
+      <text class="dfd-entity-title" x="120" y="266" text-anchor="middle">目标应用编辑框</text>
+      <text class="dfd-entity-sub" x="120" y="287" text-anchor="middle">InputConnection</text>
+
+      <rect class="dfd-entity" x="40" y="570" width="184" height="72" rx="4"/>
+      <text class="dfd-entity-title" x="132" y="600" text-anchor="middle">Android 系统</text>
+      <text class="dfd-entity-title" x="132" y="620" text-anchor="middle">其他应用场景</text>
+
+      <rect class="dfd-entity" x="920" y="28" width="156" height="64" rx="4"/>
+      <text class="dfd-entity-title" x="998" y="55" text-anchor="middle">云端服务</text>
+      <text class="dfd-entity-sub" x="998" y="75" text-anchor="middle">热词 / 词库 / 内容</text>
+
+      <!-- 处理过程 -->
+      <rect class="dfd-process" x="270" y="42" width="220" height="86" rx="20"/>
+      <text class="dfd-process-id" x="380" y="67" text-anchor="middle">P1 · FlyIME</text>
+      <text class="dfd-process-title" x="380" y="88" text-anchor="middle">输入接入与上下文收集</text>
+      <text class="dfd-process-sub" x="380" y="108" text-anchor="middle">imeProxy / InputConnection / 候选栏</text>
+
+      <rect class="dfd-process" x="280" y="210" width="220" height="86" rx="20"/>
+      <text class="dfd-process-id" x="390" y="235" text-anchor="middle">P2 · smartengine</text>
+      <text class="dfd-process-title" x="390" y="256" text-anchor="middle">解码与候选排序</text>
+      <text class="dfd-process-sub" x="390" y="276" text-anchor="middle">拼音/笔画/手写/英文 · 9 类引擎</text>
+
+      <rect class="dfd-process" x="560" y="392" width="220" height="84" rx="20"/>
+      <text class="dfd-process-id" x="670" y="417" text-anchor="middle">P3 · Native 引擎</text>
+      <text class="dfd-process-title" x="670" y="438" text-anchor="middle">词典 / RNN / 映射解析</text>
+      <text class="dfd-process-sub" x="670" y="458" text-anchor="middle">libgeneralcore-jni / libmaxengine</text>
+
+      <rect class="dfd-process" x="860" y="210" width="190" height="86" rx="20"/>
+      <text class="dfd-process-id" x="955" y="235" text-anchor="middle">P4 · IPC 与 Bundle</text>
+      <text class="dfd-process-title" x="955" y="256" text-anchor="middle">服务调度</text>
+      <text class="dfd-process-sub" x="955" y="276" text-anchor="middle">remote.*Service / AIDL</text>
+
+      <rect class="dfd-process" x="600" y="42" width="200" height="86" rx="20"/>
+      <text class="dfd-process-id" x="700" y="67" text-anchor="middle">P5 · 云端热词</text>
+      <text class="dfd-process-title" x="700" y="88" text-anchor="middle">与内容下发</text>
+      <text class="dfd-process-sub" x="700" y="108" text-anchor="middle">热词 / 分类词库 / 内容</text>
+
+      <rect class="dfd-process" x="290" y="570" width="220" height="84" rx="20"/>
+      <text class="dfd-process-id" x="400" y="595" text-anchor="middle">P6 · 语音 / AI</text>
+      <text class="dfd-process-title" x="400" y="616" text-anchor="middle">扩展处理</text>
+      <text class="dfd-process-sub" x="400" y="636" text-anchor="middle">speechengine / aitalk / speechnote</text>
+
+      <!-- 数据存储：开口矩形（右侧开口），仅表示逻辑数据集合 -->
+      <!-- D1 -->
+      <rect class="dfd-store-fill" x="560" y="580" width="220" height="72" rx="2"/>
+      <path class="dfd-store-line" d="M780 580 H560 V652 H780"/>
+      <text class="dfd-store-id" x="576" y="604">D1</text>
+      <text class="dfd-store-title" x="608" y="604">内置词典 / RNN / 映射</text>
+      <text class="dfd-store-sub" x="576" y="624">assets/internalDicts · assets/dict</text>
+      <text class="dfd-store-sub" x="576" y="642">APK 内文件资产（非 SQLite）</text>
+
+      <!-- D2 -->
+      <rect class="dfd-store-fill" x="580" y="210" width="190" height="72" rx="2"/>
+      <path class="dfd-store-line" d="M770 210 H580 V282 H770"/>
+      <text class="dfd-store-id" x="596" y="234">D2</text>
+      <text class="dfd-store-title" x="626" y="234">用户词库 / 自定义短语</text>
+      <text class="dfd-store-sub" x="596" y="254">运行期生成 · 应用私有目录</text>
+      <text class="dfd-store-sub" x="596" y="272">无 Root 不可读</text>
+
+      <!-- D3 -->
+      <rect class="dfd-store-fill" x="840" y="560" width="210" height="76" rx="2"/>
+      <path class="dfd-store-line" d="M1050 560 H840 V636 H1050"/>
+      <text class="dfd-store-id" x="856" y="584">D3</text>
+      <text class="dfd-store-title" x="888" y="584">配置 / 皮肤 / 主题资产</text>
+      <text class="dfd-store-sub" x="856" y="605">res / assets 文件资产（非 SQLite）</text>
+      <text class="dfd-store-sub" x="856" y="624">键盘/主题与设置 Bundle 读取</text>
+
+      <!-- D4 -->
+      <rect class="dfd-store-fill" x="840" y="392" width="210" height="72" rx="2"/>
+      <path class="dfd-store-line" d="M1050 392 H840 V464 H1050"/>
+      <text class="dfd-store-id" x="856" y="416">D4</text>
+      <text class="dfd-store-title" x="888" y="416">云联想 / 热词缓存</text>
+      <text class="dfd-store-sub" x="856" y="437">运行期缓存 · 按需更新</text>
+      <text class="dfd-store-sub" x="856" y="456">云端下发后缓存</text>
+
+      <!-- 数据流：外部输入与输出 -->
+      <path class="dfd-flow" d="M168 86 H270" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="219" y="78" text-anchor="middle">按键/手势输入</text>
+
+      <path class="dfd-flow" d="M40 90 H22 V690 H350 V654" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="42" y="682">语音/文本指令</text>
+
+      <path class="dfd-flow" d="M200 288 H232 V120 H270" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="204" y="176" text-anchor="end">编辑上下文</text>
+
+      <path class="dfd-flow" d="M270 95 H212 V225 H120 V240" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="128" y="216">上屏文本</text>
+
+      <path class="dfd-flow" d="M40 606 H8 V22 H330 V42" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="170" y="15" text-anchor="middle">系统输入会话 / 前台场景</text>
+
+      <path class="dfd-flow" d="M224 616 H290" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="257" y="589" text-anchor="middle">语音采集</text>
+      <text class="dfd-flow-label" x="257" y="603" text-anchor="middle">屏幕/跨屏</text>
+
+      <!-- 数据流：P1 与 P2 -->
+      <path class="dfd-flow" d="M340 128 V210" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="348" y="168">编码请求</text>
+      <text class="dfd-flow-label" x="348" y="184">上下文</text>
+
+      <path class="dfd-flow" d="M420 210 V128" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="428" y="168">候选列表</text>
+      <text class="dfd-flow-label" x="428" y="184">含评分</text>
+
+      <!-- 数据流：P2 与 P3 / D2 -->
+      <path class="dfd-flow" d="M320 296 V380 H600 V392" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="312" y="355" text-anchor="end">解析请求</text>
+
+      <path class="dfd-flow" d="M660 392 V365 H360 V296" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="368" y="330">词条/候选</text>
+
+      <path class="dfd-flow" d="M500 232 H580" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="540" y="224" text-anchor="middle">新词写入</text>
+
+      <path class="dfd-flow" d="M580 266 H500" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="540" y="258" text-anchor="middle">用户词条读取</text>
+
+      <!-- 数据流：D2 与 P4 -->
+      <path class="dfd-flow" d="M770 246 H860" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="815" y="238" text-anchor="middle">用户词库加载</text>
+
+      <!-- 数据流：P3 与 D1 -->
+      <path class="dfd-flow" d="M630 476 V580" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="622" y="560" text-anchor="end">加载/解析请求</text>
+
+      <path class="dfd-flow" d="M710 580 V476" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="718" y="530">词条/RNN/映射</text>
+
+      <!-- 数据流：P4 / D4 / P2 -->
+      <path class="dfd-flow" d="M1000 296 V330 H490 V296" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="700" y="322" text-anchor="middle">热词/词典加载指令</text>
+
+      <path class="dfd-flow" d="M900 392 V350 H460 V296" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="760" y="370" text-anchor="middle">云联想缓存读取</text>
+
+      <!-- 数据流：P5 与 D4 / P4 / 云端 -->
+      <path class="dfd-flow" d="M800 106 H1068 V428 H1050" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="965" y="380" text-anchor="middle">热词/联想写入缓存</text>
+
+      <path class="dfd-flow" d="M800 124 H950 V210" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="942" y="142" text-anchor="end">热词/内容下发</text>
+
+      <path class="dfd-flow" d="M800 52 H920" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="860" y="45" text-anchor="middle">热词/内容请求</text>
+
+      <path class="dfd-flow" d="M920 76 H800" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="860" y="94" text-anchor="middle">热词/资源响应</text>
+
+      <!-- 数据流：P1 与 P4 / P4 与 D3 -->
+      <path class="dfd-flow" d="M490 110 H560 V160 H880 V210" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="640" y="152" text-anchor="middle">跨进程/能力调用</text>
+
+      <path class="dfd-flow" d="M1050 598 H1096 V20 H460 V42" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="760" y="13" text-anchor="middle">配置/皮肤/主题资产读取</text>
+
+      <!-- 数据流：P6 与 P1 / P3 -->
+      <path class="dfd-flow" d="M290 595 H252 V150 H300 V128" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="260" y="450">识别/生成文本</text>
+
+      <path class="dfd-flow" d="M400 570 V500 H600 V476" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="410" y="492">模型/解析调用</text>
+
+      <path class="dfd-flow" d="M660 476 V520 H480 V570" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-flow-label" x="520" y="538">识别/模型结果</text>
+
+      <!-- 图例 -->
+      <rect class="dfd-legend-bg" x="24" y="712" width="1072" height="52" rx="8"/>
+      <text class="dfd-legend-title" x="44" y="743">图例</text>
+
+      <rect class="dfd-entity" x="92" y="730" width="32" height="20" rx="3"/>
+      <text class="dfd-legend-text" x="132" y="744">外部实体</text>
+
+      <rect class="dfd-process" x="206" y="730" width="32" height="20" rx="10"/>
+      <text class="dfd-legend-text" x="246" y="744">处理过程</text>
+
+      <rect class="dfd-store-fill" x="320" y="730" width="32" height="20" rx="2"/>
+      <path class="dfd-store-line" d="M352 730 H320 V750 H352"/>
+      <text class="dfd-legend-text" x="360" y="744">数据存储</text>
+
+      <path class="dfd-flow" d="M434 740 H470" marker-end="url(#dfd-arrow)"/>
+      <text class="dfd-legend-text" x="478" y="744">数据流（箭头旁标注内容）</text>
+
+      <!-- 注释 -->
+      <rect class="dfd-caveat-bg" x="24" y="774" width="1072" height="40" rx="8"/>
+      <text class="dfd-caveat-text" x="40" y="799">注：APK 内没有 SQLite 数据库（无 .db / .sqlite）；D1、D3 是 APK 内文件资产，D2 是运行期应用私有目录，均不表示物理数据库表。</text>
+    </svg>
+  </div>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li><b>输入主链路：</b>用户按键/手势进入 P1，P1 从目标应用编辑框读取编辑上下文，向 P2 发出编码请求；P2 通过 P3 读取 D1/D2 后返回候选列表，最终由 P1 把上屏文本写回编辑框。语音/AI 由 P6 经 P3 的 Native 模型处理，再把识别/生成文本并入 P1。</li>
+      <li><b>本地资产优先、云端按需：</b>D1 内置词典/RNN/映射与 D3 配置/皮肤/主题资产随 APK 打包，D2 用户词库/自定义短语在运行期写入应用私有目录；D4 只承接云联想/热词缓存，云端热词、节日/领域词和分类词库由 P5 按需下发。</li>
+      <li><b>P4 是跨进程与 Bundle 调度枢纽：</b>P1 的能力调用进入 P4，P4 通过 remote.*Service、AIDL 与 Message.what（如 loadHotDictionary、loadUserDictionary、loadSearchScene）把加载指令送往 P2，并按需调度 singlebundle 与主题/配置资源。</li>
+      <li><b>边界说明：</b>本图是职责级 Level 1 DFD，不表示调用时序；报告为离线静态逆向，未展开云接口 URL、D2/D4 的落盘格式和主词库明文，因此这些内部结构在图中不细化。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-sequence" data-view="sequence">
+  <style>
+    #view-sequence .seq-svg{display:block;width:100%;height:auto;min-width:900px;background:var(--card,#fff);border:1px solid var(--line,#d6e0ec);border-radius:14px}
+    #view-sequence .seq-svg text{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+    #view-sequence .seq-svg .seq-lifeline{stroke:#c6d3e4;stroke-width:1.2;stroke-dasharray:4 4}
+    #view-sequence .seq-svg .seq-req{stroke:#3478dc;stroke-width:1.8;fill:none}
+    #view-sequence .seq-svg .seq-res{stroke:#338868;stroke-width:1.8;fill:none;stroke-dasharray:6 5}
+    #view-sequence .seq-svg .seq-msg{font-size:12px;fill:#17243a;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+    #view-sequence .seq-svg .seq-step{font-weight:700}
+    #view-sequence .seq-svg .seq-legend{font-size:11px;fill:#586b84}
+    #view-sequence .seq-svg .seq-act{opacity:.88}
+    #view-sequence .seq-fill-orange{fill:#d98226}
+    #view-sequence .seq-fill-blue{fill:#3478dc}
+    #view-sequence .seq-fill-purple{fill:#7856ca}
+    #view-sequence .seq-fill-cyan{fill:#159baa}
+    #view-sequence .seq-fill-green{fill:#338868}
+    #view-sequence .seq-ext{margin-top:14px;padding:14px 16px;border:1px dashed #b9c8dc;border-radius:14px;background:var(--soft,#f6f9fd)}
+    #view-sequence .seq-ext-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--ink,#17243a)}
+    #view-sequence .seq-ext-title span{font-size:11.5px;font-weight:500;color:var(--muted,#586b84);background:#fff;border:1px solid var(--line,#d6e0ec);border-radius:999px;padding:2px 8px}
+    #view-sequence .seq-ext-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 16px}
+    #view-sequence .seq-ext-item{background:#fff;border:1px solid var(--line,#d6e0ec);border-radius:10px;padding:10px 12px}
+    #view-sequence .seq-ext-item b{display:block;margin-bottom:4px;font-size:13px;color:var(--ink,#17243a)}
+    #view-sequence .seq-ext-item p{margin:0;font-size:12px;line-height:1.65;color:var(--muted,#586b84)}
+    #view-sequence .seq-ext-item code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;color:#3d5270;background:#eef3fa;border-radius:4px;padding:1px 4px}
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">04 / Sequence Diagram</span>
+    <h2>一次输入请求的典型调用时序</h2>
+    <p>按报告职责整理的典型流程（报告未给出精确方法调用时序）：编辑框经 InputConnection 把上下文交给 FlyIME，FlyIME 请求 smartengine 解码，再由 JNI/Native 引擎读取词典与模型资源，候选返回后经候选栏展示并提交上屏。FlyIME 内部的 imeProxy 仅作为代理分发成员在报告中列出。</p>
+  </div>
+
+  <div class="diagram-scroll">
+    <svg class="seq-svg" viewBox="0 0 1180 742" role="img" aria-labelledby="seq04-title seq04-desc">
+      <title id="seq04-title">一次输入请求的典型模块调用时序</title>
+      <desc id="seq04-desc">目标应用编辑框中的用户输入经 InputConnection 把编辑上下文交给 FlyIME；FlyIME 请求 smartengine 解码，smartengine 调用 JNI/Native 引擎，Native 读取词典、RNN 与映射资源，必要时叠加用户词库和热词；候选逐层返回，FlyIME 在候选栏展示，用户选择后由 FlyIME 通过 InputConnection 提交文本，编辑框上屏。本图按报告职责整理，不代表精确方法调用时序。</desc>
+      <defs>
+        <marker id="seq04-req-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#3478dc"/>
+        </marker>
+        <marker id="seq04-res-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#338868"/>
+        </marker>
+      </defs>
+
+      <!-- 参与者与生命线 -->
+      <g>
+        <rect x="19" y="14" width="146" height="56" rx="10" fill="#fff7ee" stroke="#f0c79a" stroke-width="1.2"/>
+        <text x="92" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#a85f12">目标应用编辑框</text>
+        <text x="92" y="56" text-anchor="middle" font-size="11" fill="#586b84">前台应用视图</text>
+        <line class="seq-lifeline" x1="92" y1="70" x2="92" y2="690"/>
+      </g>
+      <g>
+        <rect x="184" y="14" width="146" height="56" rx="10" fill="#fff7ee" stroke="#f0c79a" stroke-width="1.2"/>
+        <text x="257" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#a85f12">InputConnection</text>
+        <text x="257" y="56" text-anchor="middle" font-size="11" fill="#586b84">编辑上下文通道</text>
+        <line class="seq-lifeline" x1="257" y1="70" x2="257" y2="690"/>
+      </g>
+      <g>
+        <rect x="349" y="14" width="146" height="56" rx="10" fill="#eef5fe" stroke="#b9d3f5" stroke-width="1.2"/>
+        <text x="422" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#245ba9">候选栏 UI</text>
+        <text x="422" y="56" text-anchor="middle" font-size="11" fill="#586b84">FlyIME 输入视图</text>
+        <line class="seq-lifeline" x1="422" y1="70" x2="422" y2="690"/>
+      </g>
+      <g>
+        <rect x="514" y="14" width="146" height="56" rx="10" fill="#eef5fe" stroke="#b9d3f5" stroke-width="1.2"/>
+        <text x="587" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#245ba9">FlyIME</text>
+        <text x="587" y="56" text-anchor="middle" font-size="11" fill="#586b84">输入法服务（主进程）</text>
+        <line class="seq-lifeline" x1="587" y1="70" x2="587" y2="690"/>
+      </g>
+      <g>
+        <rect x="679" y="14" width="146" height="56" rx="10" fill="#f3effc" stroke="#cdbdf0" stroke-width="1.2"/>
+        <text x="752" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#5a3aa0">smartengine</text>
+        <text x="752" y="56" text-anchor="middle" font-size="11" fill="#586b84">FIGI Bundle · 常驻</text>
+        <line class="seq-lifeline" x1="752" y1="70" x2="752" y2="690"/>
+      </g>
+      <g>
+        <rect x="844" y="14" width="146" height="56" rx="10" fill="#e9f7f9" stroke="#a8d8df" stroke-width="1.2"/>
+        <text x="917" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#0e7683">JNI / Native 引擎</text>
+        <text x="917" y="56" text-anchor="middle" font-size="11" fill="#586b84">libgeneralcore 等</text>
+        <line class="seq-lifeline" x1="917" y1="70" x2="917" y2="690"/>
+      </g>
+      <g>
+        <rect x="1009" y="14" width="146" height="56" rx="10" fill="#edf7f2" stroke="#b4d9c9" stroke-width="1.2"/>
+        <text x="1082" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#256a50">词典 / 模型资源</text>
+        <text x="1082" y="56" text-anchor="middle" font-size="11" fill="#586b84">assets + 用户词库</text>
+        <line class="seq-lifeline" x1="1082" y1="70" x2="1082" y2="690"/>
+      </g>
+
+      <!-- 激活条 -->
+      <rect class="seq-act seq-fill-orange" x="87" y="84" width="10" height="36" rx="3"/>
+      <rect class="seq-act seq-fill-orange" x="87" y="640" width="10" height="28" rx="3"/>
+      <rect class="seq-act seq-fill-orange" x="252" y="138" width="10" height="69" rx="3"/>
+      <rect class="seq-act seq-fill-orange" x="252" y="594" width="10" height="74" rx="3"/>
+      <rect class="seq-act seq-fill-blue" x="417" y="500" width="10" height="70" rx="3"/>
+      <rect class="seq-act seq-fill-blue" x="582" y="185" width="10" height="427" rx="3"/>
+      <rect class="seq-act seq-fill-purple" x="747" y="230" width="10" height="248" rx="3"/>
+      <rect class="seq-act seq-fill-cyan" x="912" y="275" width="10" height="157" rx="3"/>
+      <rect class="seq-act seq-fill-green" x="1077" y="320" width="10" height="72" rx="3"/>
+
+      <!-- 请求 / 调用（实线） -->
+      <path class="seq-req" d="M97,88 H120 V108 H97" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="97" y1="150" x2="252" y2="150" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="262" y1="195" x2="582" y2="195" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="592" y1="240" x2="747" y2="240" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="757" y1="285" x2="912" y2="285" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="922" y1="330" x2="1077" y2="330" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="582" y1="510" x2="427" y2="510" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="582" y1="606" x2="262" y2="606" marker-end="url(#seq04-req-arrow)"/>
+      <line class="seq-req" x1="252" y1="651" x2="97" y2="651" marker-end="url(#seq04-req-arrow)"/>
+
+      <!-- 返回 / 响应（虚线） -->
+      <line class="seq-res" x1="1077" y1="375" x2="922" y2="375" marker-end="url(#seq04-res-arrow)"/>
+      <line class="seq-res" x1="912" y1="420" x2="757" y2="420" marker-end="url(#seq04-res-arrow)"/>
+      <line class="seq-res" x1="747" y1="465" x2="592" y2="465" marker-end="url(#seq04-res-arrow)"/>
+      <line class="seq-res" x1="427" y1="555" x2="592" y2="555" marker-end="url(#seq04-res-arrow)"/>
+
+      <!-- 步骤编号与说明 -->
+      <text class="seq-msg" x="128" y="102"><tspan class="seq-step" fill="#3478dc">①</tspan> 用户输入</text>
+      <text class="seq-msg" x="174.5" y="127" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">②</tspan> 提供 InputConnection</text>
+      <text class="seq-msg" x="174.5" y="141" text-anchor="middle">与编辑上下文</text>
+      <text class="seq-msg" x="340" y="187" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">③</tspan> 编辑上下文 / 输入事件</text>
+      <text class="seq-msg" x="669.5" y="232" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">④</tspan> 收集上下文，请求解码</text>
+      <text class="seq-msg" x="834.5" y="277" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">⑤</tspan> 调用 JNI/Native 引擎</text>
+      <text class="seq-msg" x="999.5" y="306" text-anchor="middle" font-size="11.5"><tspan class="seq-step" fill="#3478dc">⑥</tspan> 读取内置词典/RNN/映射</text>
+      <text class="seq-msg" x="999.5" y="320" text-anchor="middle" font-size="11.5">必要时叠加用户词库 / 热词</text>
+      <text class="seq-msg" x="999.5" y="367" text-anchor="middle"><tspan class="seq-step" fill="#338868">⑦</tspan> 返回词典 / 模型数据</text>
+      <text class="seq-msg" x="834.5" y="412" text-anchor="middle"><tspan class="seq-step" fill="#338868">⑧</tspan> 返回候选结果</text>
+      <text class="seq-msg" x="669.5" y="457" text-anchor="middle"><tspan class="seq-step" fill="#338868">⑨</tspan> 返回候选</text>
+      <text class="seq-msg" x="504.5" y="502" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">⑩</tspan> 候选栏展示</text>
+      <text class="seq-msg" x="504.5" y="547" text-anchor="middle"><tspan class="seq-step" fill="#338868">⑪</tspan> 用户选择候选</text>
+      <text class="seq-msg" x="504.5" y="585" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">⑫</tspan> 经 InputConnection</text>
+      <text class="seq-msg" x="504.5" y="599" text-anchor="middle">提交文本</text>
+      <text class="seq-msg" x="174.5" y="643" text-anchor="middle"><tspan class="seq-step" fill="#3478dc">⑬</tspan> 编辑框上屏</text>
+
+      <!-- 图例 -->
+      <line class="seq-req" x1="24" y1="717" x2="64" y2="717" marker-end="url(#seq04-req-arrow)"/>
+      <text class="seq-legend" x="72" y="721">实线：请求 / 调用</text>
+      <line class="seq-res" x1="212" y1="717" x2="252" y2="717" marker-end="url(#seq04-res-arrow)"/>
+      <text class="seq-legend" x="260" y="721">虚线：返回 / 响应</text>
+      <rect class="seq-act seq-fill-blue" x="392" y="707" width="10" height="20" rx="3"/>
+      <text class="seq-legend" x="410" y="721">激活条：参与时段</text>
+      <text class="seq-legend" x="1156" y="721" text-anchor="end">典型流程示意 · 报告未给出精确方法调用时序</text>
+    </svg>
+  </div>
+
+  <aside class="seq-ext" aria-label="异步与扩展路径">
+    <div class="seq-ext-title">异步 / 扩展路径 <span>不改变主链路</span></div>
+    <div class="seq-ext-grid">
+      <div class="seq-ext-item">
+        <b>云热词下发</b>
+        <p>报告显示热词经 <code>UrlAddresses</code> 按需请求动态下发（协议命令含 hotword、defaultsug 等），不在 APK 内；本地热词由 E_HOT_WORD / E_ALL_CHARACTER_HOT_WORD 等引擎加载，加载消息经 <code>Message.what</code> 分发（如 loadHotDictionary）。</p>
+      </div>
+      <div class="seq-ext-item">
+        <b>语音识别</b>
+        <p>语音识别与端点检测由 <code>speechengine</code> Bundle 及 <code>libspeechlib.so</code>、<code>libEVad.so</code> 等承担，经对应 Bundle 接入，不改变上述拼音解码主线。</p>
+      </div>
+      <div class="seq-ext-item">
+        <b>AI / LLM</b>
+        <p><code>clientllm</code>（aitalk 进程）、<code>intentengine</code> 等通过对应 Bundle 或跨进程 IPC（AIDL）接入；报告将 AI、GPT 列为引擎类型，本图主线仍按本地解码与词典资源展开。</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li>主线按报告职责分层：FlyIME（含 imeProxy、InputConnection、候选栏）收集上下文后请求 smartengine，解码与词典解析落在 JNI / Native（libgeneralcore-jni-v1001.so 等）。</li>
+      <li>报告没有给出方法级调用时序，本图是“按报告职责整理的典型流程”；实线表示请求 / 调用，虚线表示返回 / 响应，激活条表示参与时段。</li>
+      <li>Native 侧读取 assets/internalDicts 等内置词典、RNN 与映射，按需叠加用户词库、热词；报告提到本地词典有 CRC 校验与降级回退（SmartResCrcHelper、ResourceFallbackHelper 等）。</li>
+      <li>候选经候选栏展示、用户选择后，由 FlyIME 通过 InputConnection 提交，编辑框上屏；语音、云热词、AI/LLM 走各自 Bundle / IPC / 网络，不改变这条主链路。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-dependency" data-view="dependency">
+  <style>
+    #view-dependency .dep-svg{display:block;width:100%;height:auto;min-width:820px;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+    #view-dependency .dep-t{font-size:13px;font-weight:700;fill:#17243a}
+    #view-dependency .dep-s{font-size:11px;fill:#586b84}
+    #view-dependency .dep-gl{font-size:11px;font-weight:700}
+    #view-dependency .dep-col{font-size:12px;font-weight:700;fill:#17243a}
+    #view-dependency .dep-hub{font-size:11px;font-weight:700;fill:#fff}
+    #view-dependency .dep-elabel{font-size:11px;fill:#586b84}
+    #view-dependency .dep-boxt{font-size:12px;font-weight:700;fill:#17243a}
+    #view-dependency .dep-boxl{font-size:11px;fill:#586b84}
+    #view-dependency .dep-dash-label{font-size:11px;fill:#c0622d}
+    #view-dependency .dep-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+    #view-dependency .dep-legend-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    #view-dependency .dep-swatch{display:inline-block;width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+    #view-dependency .dep-hub-chip{display:inline-block;padding:1px 7px;border-radius:8px;background:#2f5f9e;color:#fff;font-size:11px;font-weight:700;line-height:1.5}
+    #view-dependency .dep-caveat{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
+    #view-dependency .view-notes{margin-top:14px}
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">05 / Dependency Graph</span>
+    <h2>依赖图：分层依赖与耦合枢纽</h2>
+    <p>从 FlyApp / FIGI 入口到 Bundle、引擎 / Native、资源与基础设施：实线是编译 / API / JNI 调用依赖，虚线是跨进程 IPC 或 singlebundle 按需加载；箭头由依赖方指向被依赖方。</p>
+  </div>
+
+  <div class="diagram-scroll">
+    <svg class="dep-svg" viewBox="0 0 1160 780" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="讯飞输入法 15.0.19 模块依赖分层图">
+      <defs>
+        <marker id="dep-arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#52677f"/>
+        </marker>
+        <marker id="dep-arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0622d"/>
+        </marker>
+      </defs>
+
+      <!-- 列标题 -->
+      <text x="10" y="32" class="dep-col">入口层</text>
+      <text x="200" y="32" class="dep-col">Bundle 层 <tspan class="dep-s" font-weight="400">· 26 个 Bundle，图示代表</tspan></text>
+      <text x="504" y="32" class="dep-col">引擎 / Native 层</text>
+      <text x="730" y="32" class="dep-col">资源层</text>
+      <text x="970" y="32" class="dep-col">基础设施层</text>
+      <line x1="10" y1="40" x2="1146" y2="40" stroke="#e6edf5" stroke-width="1"/>
+
+      <!-- Bundle 分组标签 -->
+      <text x="200" y="64" class="dep-gl" fill="#3478dc">核心输入</text>
+      <text x="200" y="138" class="dep-gl" fill="#7856ca">引擎</text>
+      <text x="200" y="296" class="dep-gl" fill="#338868">基础服务</text>
+      <text x="200" y="466" class="dep-gl" fill="#d98226">设置内容</text>
+      <text x="200" y="648" class="dep-gl" fill="#159baa">AI 语音</text>
+
+      <!-- 实线：编译 / API / JNI 调用依赖 -->
+      <g fill="none" stroke="#52677f" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M78,122 L78,140" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M146,158 C166,158 166,90 194,90" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M236,116 L236,142" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,165 C490,165 490,173 502,173" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,177 C492,177 488,239 502,239" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,211 C494,211 486,305 502,305" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,255 C494,255 486,371 502,371" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,499 L502,501" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M700,173 C715,173 715,180 728,180" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M700,239 C714,239 716,198 728,198" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M700,371 C718,371 712,210 728,210" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M700,185 C718,185 712,326 728,326" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M200,365 H194 V165 H198" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,545 H490 V420 H958 V414 H968" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,512 H490 V552 H956 V502 H968" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,88 H956 V114 H968" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M476,102 H944 V314 H968" marker-end="url(#dep-arrow-solid)"/>
+        <path d="M940,486 C958,486 952,214 968,214" marker-end="url(#dep-arrow-solid)"/>
+      </g>
+
+      <!-- 虚线：跨进程 IPC / singlebundle 按需加载 -->
+      <g fill="none" stroke="#c0622d" stroke-width="1.6" stroke-dasharray="6 4" stroke-linejoin="round">
+        <path d="M146,186 H156 V552 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M156,495 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M200,542 H188 V100 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M200,487 H188"/>
+        <path d="M200,80 H174 V717 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M174,321 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M174,417 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M174,599 H198" marker-end="url(#dep-arrow-dash)"/>
+        <path d="M174,673 H198" marker-end="url(#dep-arrow-dash)"/>
+      </g>
+
+      <!-- 边标签 -->
+      <text x="248" y="134" class="dep-elabel">smart 1.1941 · smartwrapper 1.3793</text>
+      <text x="600" y="80" class="dep-elabel">InputMethodService · 主进程</text>
+      <text x="600" y="115" class="dep-elabel">CrashCollector / APM · MMKV</text>
+      <text x="720" y="412" class="dep-elabel">ViaFly · X5</text>
+      <text x="720" y="544" class="dep-elabel">广告下载 / 登录 SDK</text>
+      <text x="842" y="438" class="dep-elabel">UrlAddresses 请求</text>
+
+      <!-- 入口层标注 -->
+      <text x="16" y="226" class="dep-dash-label">singlebundle</text>
+      <line x1="16" y1="240" x2="56" y2="240" stroke="#c0622d" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <text x="62" y="244" class="dep-dash-label">按需加载</text>
+
+      <!-- 版本匹配说明框 -->
+      <g>
+        <rect x="10" y="300" width="136" height="156" rx="9" fill="#fff" stroke="#d6e0ec" stroke-width="1.2"/>
+        <text x="20" y="318" class="dep-boxt">FIGI / ServiceBus</text>
+        <text x="20" y="336" class="dep-boxl">lib.*.api:版本 匹配</text>
+        <text x="20" y="351" class="dep-boxl">不满足 → 降级</text>
+        <text x="20" y="366" class="dep-boxl">BundleDegradeItem</text>
+        <text x="20" y="381" class="dep-boxl">/ EnableCode</text>
+        <text x="20" y="396" class="dep-boxl">*stub 仅 ABI 占位</text>
+        <text x="20" y="411" class="dep-boxl">mainstub 1041</text>
+        <text x="20" y="426" class="dep-boxl">assiststub 1007</text>
+        <text x="20" y="441" class="dep-boxl">settingsstub 1007</text>
+      </g>
+
+      <!-- 版本偏差说明框 -->
+      <g>
+        <rect x="10" y="474" width="136" height="164" rx="9" fill="#fff" stroke="#d6e0ec" stroke-width="1.2"/>
+        <text x="20" y="492" class="dep-boxt">版本偏差示例</text>
+        <text x="20" y="510" class="dep-boxl">search 声明：</text>
+        <text x="20" y="525" class="dep-boxl">smart 1.1918</text>
+        <text x="20" y="540" class="dep-boxl">speech 1.1017</text>
+        <text x="20" y="555" class="dep-boxl">smartwrapper 1.3745</text>
+        <text x="20" y="570" class="dep-boxl">当前 1.1941 /</text>
+        <text x="20" y="585" class="dep-boxl">1.1406 / 1.3793</text>
+        <text x="20" y="600" class="dep-boxl">→ 版本匹配/降级</text>
+      </g>
+
+      <!-- 入口节点 -->
+      <g>
+        <rect x="10" y="78" width="136" height="44" rx="9" fill="#edf3fb" stroke="#3b5b8c" stroke-width="1.4"/>
+        <rect x="10" y="78" width="5" height="44" rx="2.5" fill="#3b5b8c"/>
+        <text x="24" y="95" class="dep-t">FlyApp</text>
+        <text x="24" y="111" class="dep-s">Application · 启动入口</text>
+      </g>
+      <g>
+        <rect x="5" y="137" width="146" height="68" rx="14" fill="none" stroke="#2f5f9e" stroke-opacity="0.16" stroke-width="7"/>
+        <rect x="10" y="142" width="136" height="58" rx="9" fill="#e3eefc" stroke="#2f5f9e" stroke-width="2.2"/>
+        <rect x="10" y="142" width="5" height="58" rx="2.5" fill="#2f5f9e"/>
+        <text x="24" y="160" class="dep-t">FIGI</text>
+        <text x="24" y="176" class="dep-s">ServiceBus</text>
+        <text x="24" y="191" class="dep-s">IFIGI/IServiceCall</text>
+        <rect x="100" y="149" width="38" height="17" rx="8.5" fill="#2f5f9e"/>
+        <text x="119" y="162" text-anchor="middle" class="dep-hub">枢纽</text>
+      </g>
+
+      <!-- Bundle 节点：核心输入 -->
+      <g>
+        <rect x="195" y="65" width="286" height="56" rx="14" fill="none" stroke="#3478dc" stroke-opacity="0.16" stroke-width="7"/>
+        <rect x="200" y="70" width="276" height="46" rx="9" fill="#e3eefc" stroke="#3478dc" stroke-width="2.2"/>
+        <rect x="200" y="70" width="5" height="46" rx="2.5" fill="#3478dc"/>
+        <text x="214" y="88" class="dep-t">main</text>
+        <text x="214" y="105" class="dep-s">主进程 · inpackage · 194 ability</text>
+        <rect x="432" y="77" width="38" height="17" rx="8.5" fill="#3478dc"/>
+        <text x="451" y="90" text-anchor="middle" class="dep-hub">枢纽</text>
+      </g>
+
+      <!-- Bundle 节点：引擎 -->
+      <g>
+        <rect x="195" y="139" width="286" height="52" rx="14" fill="none" stroke="#7856ca" stroke-opacity="0.16" stroke-width="7"/>
+        <rect x="200" y="144" width="276" height="42" rx="9" fill="#f3effc" stroke="#7856ca" stroke-width="2.2"/>
+        <rect x="200" y="144" width="5" height="42" rx="2.5" fill="#7856ca"/>
+        <text x="214" y="161" class="dep-t">smartengine</text>
+        <text x="214" y="177" class="dep-s">主进程 · inpackage · hasSO</text>
+        <rect x="432" y="151" width="38" height="17" rx="8.5" fill="#7856ca"/>
+        <text x="451" y="164" text-anchor="middle" class="dep-hub">枢纽</text>
+      </g>
+      <g>
+        <rect x="200" y="192" width="276" height="38" rx="9" fill="#f3effc" stroke="#7856ca" stroke-width="1.4"/>
+        <rect x="200" y="192" width="5" height="38" rx="2.5" fill="#7856ca"/>
+        <text x="214" y="208" class="dep-t">speechengine</text>
+        <text x="214" y="224" class="dep-s">主进程 · inpackage · hasSO</text>
+      </g>
+      <g>
+        <rect x="200" y="236" width="276" height="38" rx="9" fill="#f3effc" stroke="#7856ca" stroke-width="1.4"/>
+        <rect x="200" y="236" width="5" height="38" rx="2.5" fill="#7856ca"/>
+        <text x="214" y="252" class="dep-t">intentengine</text>
+        <text x="214" y="268" class="dep-s">thridsdk · inpackage · hasSO</text>
+      </g>
+
+      <!-- Bundle 节点：基础服务 -->
+      <g>
+        <rect x="200" y="302" width="276" height="38" rx="9" fill="#ecf7f2" stroke="#338868" stroke-width="1.4"/>
+        <rect x="200" y="302" width="5" height="38" rx="2.5" fill="#338868"/>
+        <text x="214" y="318" class="dep-t">assist</text>
+        <text x="214" y="334" class="dep-s">assist 进程 · inpackage · 21 ability</text>
+      </g>
+      <g>
+        <rect x="200" y="346" width="276" height="38" rx="9" fill="#ecf7f2" stroke="#338868" stroke-width="1.4"/>
+        <rect x="200" y="346" width="5" height="38" rx="2.5" fill="#338868"/>
+        <text x="214" y="362" class="dep-t">ipl</text>
+        <text x="214" y="378" class="dep-s">主进程 · inpackage · 基础服务</text>
+      </g>
+      <g>
+        <rect x="200" y="390" width="276" height="54" rx="9" fill="#ecf7f2" stroke="#338868" stroke-width="1.4"/>
+        <rect x="200" y="390" width="5" height="54" rx="2.5" fill="#338868"/>
+        <text x="214" y="407" class="dep-t">基础服务簇</text>
+        <text x="214" y="422" class="dep-s">download2 · security · clt</text>
+        <text x="214" y="437" class="dep-s">wordsplitter（下载/安全/分词）</text>
+      </g>
+
+      <!-- Bundle 节点：设置内容 -->
+      <g>
+        <rect x="195" y="467" width="286" height="56" rx="14" fill="none" stroke="#d98226" stroke-opacity="0.16" stroke-width="7"/>
+        <rect x="200" y="472" width="276" height="46" rx="9" fill="#fdf3e7" stroke="#d98226" stroke-width="2.2"/>
+        <rect x="200" y="472" width="5" height="46" rx="2.5" fill="#d98226"/>
+        <text x="214" y="490" class="dep-t">settingsnew</text>
+        <text x="214" y="507" class="dep-s">settings 进程 · singlebundle · 267 Activity</text>
+        <rect x="432" y="479" width="38" height="17" rx="8.5" fill="#d98226"/>
+        <text x="451" y="492" text-anchor="middle" class="dep-hub">枢纽</text>
+      </g>
+      <g>
+        <rect x="195" y="519" width="286" height="52" rx="14" fill="none" stroke="#d98226" stroke-opacity="0.16" stroke-width="7"/>
+        <rect x="200" y="524" width="276" height="42" rx="9" fill="#fdf3e7" stroke="#d98226" stroke-width="2.2"/>
+        <rect x="200" y="524" width="5" height="42" rx="2.5" fill="#d98226"/>
+        <text x="214" y="541" class="dep-t">mmp</text>
+        <text x="214" y="557" class="dep-s">mmp 进程 · singlebundle · ViaFly</text>
+        <rect x="432" y="531" width="38" height="17" rx="8.5" fill="#d98226"/>
+        <text x="451" y="544" text-anchor="middle" class="dep-hub">枢纽</text>
+      </g>
+      <g>
+        <rect x="200" y="572" width="276" height="54" rx="9" fill="#fdf3e7" stroke="#d98226" stroke-width="1.4"/>
+        <rect x="200" y="572" width="5" height="54" rx="2.5" fill="#d98226"/>
+        <text x="214" y="589" class="dep-t">扩展 Bundle 簇</text>
+        <text x="214" y="604" class="dep-s">search · effects · usergrowth</text>
+        <text x="214" y="619" class="dep-s">minigame · lovemaster（按需）</text>
+      </g>
+
+      <!-- Bundle 节点：AI 语音 -->
+      <g>
+        <rect x="200" y="654" width="276" height="38" rx="9" fill="#e9f7f8" stroke="#159baa" stroke-width="1.4"/>
+        <rect x="200" y="654" width="5" height="38" rx="2.5" fill="#159baa"/>
+        <text x="214" y="670" class="dep-t">speechnote</text>
+        <text x="214" y="686" class="dep-s">speechnote 进程 · singlebundle · hasSO</text>
+      </g>
+      <g>
+        <rect x="200" y="698" width="276" height="38" rx="9" fill="#e9f7f8" stroke="#159baa" stroke-width="1.4"/>
+        <rect x="200" y="698" width="5" height="38" rx="2.5" fill="#159baa"/>
+        <text x="214" y="714" class="dep-t">clientllm / aitalk</text>
+        <text x="214" y="730" class="dep-s">aitalk 进程 · 端侧大模型 / AI 通话</text>
+      </g>
+
+      <!-- Native 节点 -->
+      <g>
+        <rect x="504" y="144" width="196" height="58" rx="9" fill="#f1f5fa" stroke="#6b809b" stroke-width="1.4"/>
+        <rect x="504" y="144" width="5" height="58" rx="2.5" fill="#6b809b"/>
+        <text x="518" y="162" class="dep-t">generalcore JNI</text>
+        <text x="518" y="178" class="dep-s">libgeneralcore-jni-v1001.so</text>
+        <text x="518" y="193" class="dep-s">8 MB · 词典解析/热词/短语</text>
+      </g>
+      <g>
+        <rect x="504" y="210" width="196" height="58" rx="9" fill="#f1f5fa" stroke="#6b809b" stroke-width="1.4"/>
+        <rect x="504" y="210" width="5" height="58" rx="2.5" fill="#6b809b"/>
+        <text x="518" y="228" class="dep-t">maxengine</text>
+        <text x="518" y="244" class="dep-s">libmaxengine.so · 1.83 MB</text>
+        <text x="518" y="259" class="dep-s">AI / 端侧模型引擎</text>
+      </g>
+      <g>
+        <rect x="504" y="276" width="196" height="58" rx="9" fill="#f1f5fa" stroke="#6b809b" stroke-width="1.4"/>
+        <rect x="504" y="276" width="5" height="58" rx="2.5" fill="#6b809b"/>
+        <text x="518" y="294" class="dep-t">语音 Native 簇</text>
+        <text x="518" y="310" class="dep-s">libspeechlib / libEVad</text>
+        <text x="518" y="325" class="dep-s">speex / opus (~4.2 MB)</text>
+      </g>
+      <g>
+        <rect x="504" y="342" width="196" height="58" rx="9" fill="#f1f5fa" stroke="#6b809b" stroke-width="1.4"/>
+        <rect x="504" y="342" width="5" height="58" rx="2.5" fill="#6b809b"/>
+        <text x="518" y="360" class="dep-t">NLI / 意图 Native</text>
+        <text x="518" y="376" class="dep-s">libiFlyNLI.so · 2.12 MB</text>
+        <text x="518" y="391" class="dep-s">libintentengine.so · 语义</text>
+      </g>
+      <g>
+        <rect x="504" y="472" width="196" height="58" rx="9" fill="#f1f5fa" stroke="#6b809b" stroke-width="1.4"/>
+        <rect x="504" y="472" width="5" height="58" rx="2.5" fill="#6b809b"/>
+        <text x="518" y="490" class="dep-t">设置 / 主题 Native</text>
+        <text x="518" y="506" class="dep-s">libcom_iflytek_inputmethod_</text>
+        <text x="518" y="521" class="dep-s">settingsnew.so · 13.38 MB</text>
+      </g>
+
+      <!-- 资源节点 -->
+      <g>
+        <rect x="730" y="144" width="210" height="72" rx="9" fill="#eaf6f2" stroke="#2f7d6e" stroke-width="1.4"/>
+        <rect x="730" y="144" width="5" height="72" rx="2.5" fill="#2f7d6e"/>
+        <text x="744" y="164" class="dep-t">内置词典 / 模型</text>
+        <text x="744" y="182" class="dep-s">assets/internalDicts（21 哈希）</text>
+        <text x="744" y="199" class="dep-s">4 .jet · RNN / nli_model</text>
+      </g>
+      <g>
+        <rect x="730" y="290" width="210" height="72" rx="9" fill="#eaf6f2" stroke="#2f7d6e" stroke-width="1.4"/>
+        <rect x="730" y="290" width="5" height="72" rx="2.5" fill="#2f7d6e"/>
+        <text x="744" y="310" class="dep-t">用户词库 / 私有存储</text>
+        <text x="744" y="328" class="dep-s">运行期生成 · 应用私有目录</text>
+        <text x="744" y="345" class="dep-s">无 SQLite · 含自定义短语</text>
+      </g>
+      <g>
+        <rect x="730" y="450" width="210" height="72" rx="9" fill="#eaf6f2" stroke="#2f7d6e" stroke-width="1.4"/>
+        <rect x="730" y="450" width="5" height="72" rx="2.5" fill="#2f7d6e"/>
+        <text x="744" y="470" class="dep-t">云端热词 / 分类词库</text>
+        <text x="744" y="488" class="dep-s">云热词 · 节日/领域词下发</text>
+        <text x="744" y="505" class="dep-s">10 领域白名单 · 6 分类词库</text>
+      </g>
+
+      <!-- 基础设施节点 -->
+      <g>
+        <rect x="970" y="84" width="176" height="60" rx="9" fill="#f3f5f8" stroke="#78879c" stroke-width="1.4"/>
+        <rect x="970" y="84" width="5" height="60" rx="2.5" fill="#78879c"/>
+        <text x="984" y="103" class="dep-t">Android / Binder</text>
+        <text x="984" y="120" class="dep-s">InputMethodService</text>
+        <text x="984" y="135" class="dep-s">14 进程 · AIDL / Binder</text>
+      </g>
+      <g>
+        <rect x="970" y="184" width="176" height="60" rx="9" fill="#f3f5f8" stroke="#78879c" stroke-width="1.4"/>
+        <rect x="970" y="184" width="5" height="60" rx="2.5" fill="#78879c"/>
+        <text x="984" y="203" class="dep-t">OkHttp</text>
+        <text x="984" y="220" class="dep-s">云资源 / 下载请求</text>
+        <text x="984" y="235" class="dep-s">三方 SDK 网络</text>
+      </g>
+      <g>
+        <rect x="970" y="284" width="176" height="60" rx="9" fill="#f3f5f8" stroke="#78879c" stroke-width="1.4"/>
+        <rect x="970" y="284" width="5" height="60" rx="2.5" fill="#78879c"/>
+        <text x="984" y="303" class="dep-t">MMKV / Room / xCrash</text>
+        <text x="984" y="320" class="dep-s">KV 存储 · 崩溃采集</text>
+        <text x="984" y="335" class="dep-s">libmmkv / libxcrash*.so</text>
+      </g>
+      <g>
+        <rect x="970" y="384" width="176" height="60" rx="9" fill="#f3f5f8" stroke="#78879c" stroke-width="1.4"/>
+        <rect x="970" y="384" width="5" height="60" rx="2.5" fill="#78879c"/>
+        <text x="984" y="403" class="dep-t">X5 WebView</text>
+        <text x="984" y="420" class="dep-s">ViaFly 内容生态</text>
+        <text x="984" y="435" class="dep-s">皮肤/表情/商城/社区</text>
+      </g>
+      <g>
+        <rect x="970" y="472" width="176" height="60" rx="9" fill="#f3f5f8" stroke="#78879c" stroke-width="1.4"/>
+        <rect x="970" y="472" width="5" height="60" rx="2.5" fill="#78879c"/>
+        <text x="984" y="491" class="dep-t">登录 / 广告 SDK</text>
+        <text x="984" y="508" class="dep-s">微信/QQ/微博 · 一键登录</text>
+        <text x="984" y="523" class="dep-s">穿山甲/快手/广点通</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="dep-legend">
+    <span class="dep-legend-item">
+      <svg width="42" height="12" viewBox="0 0 42 12" aria-hidden="true"><line x1="0" y1="6" x2="42" y2="6" stroke="#52677f" stroke-width="1.8"/><path d="M36,2 L42,6 L36,10 z" fill="#52677f"/></svg>
+      实线：编译 / API / JNI 调用依赖
+    </span>
+    <span class="dep-legend-item">
+      <svg width="42" height="12" viewBox="0 0 42 12" aria-hidden="true"><line x1="0" y1="6" x2="42" y2="6" stroke="#c0622d" stroke-width="1.8" stroke-dasharray="5 4"/><path d="M36,2 L42,6 L36,10 z" fill="#c0622d"/></svg>
+      虚线：跨进程 IPC 或 singlebundle 按需加载
+    </span>
+    <span class="dep-legend-item"><span class="dep-hub-chip">枢纽</span>高耦合节点</span>
+    <span class="dep-legend-item"><span class="dep-swatch" style="background:#3478dc"></span>核心输入</span>
+    <span class="dep-legend-item"><span class="dep-swatch" style="background:#7856ca"></span>引擎</span>
+    <span class="dep-legend-item"><span class="dep-swatch" style="background:#338868"></span>基础服务</span>
+    <span class="dep-legend-item"><span class="dep-swatch" style="background:#d98226"></span>设置内容</span>
+    <span class="dep-legend-item"><span class="dep-swatch" style="background:#159baa"></span>AI 语音</span>
+  </div>
+
+  <p class="dep-caveat">注：报告未逐条列出全部依赖边；图中关系按报告职责描述与 <code>bundle-manifest.json</code> 的 <code>depend_apis</code> / <code>process</code> / <code>launch</code> 字段整理，仅保留代表性边；同类小 Bundle 已合并为簇（基础服务簇、扩展 Bundle 簇），clientllm 与 aitalk 合并展示。</p>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li><b>双入口枢纽：</b>FlyApp 启动 FIGI / ServiceBus，后者按 <code>lib.*.api:版本</code> 匹配并管理 26 个 Bundle 的常驻或按需加载；输入与设置两条链路最终都收敛到 smartengine / speechengine / intentengine 及其 Native 库。</li>
+      <li><b>耦合热点：</b>main 聚合键盘、候选、皮肤并跨进程调用 assist、speechnote、clientllm / aitalk；settingsnew 也声明 <code>lib.smart.api:1.1941</code>、<code>lib.smartwrapper.api:1.3793</code>、<code>lib.speech.api:1.1406</code> 等，mmp 则把 ViaFly 内容生态与 X5 放在独立进程，边界主要靠虚线 IPC 维持。</li>
+      <li><b>版本匹配 / 降级：</b>ServiceBus 对不满足的 API 版本走 <code>BundleDegradeItem</code> / <code>EnableCode</code> 降级；search 声明的 <code>lib.smart.api:1.1918</code>、<code>lib.speech.api:1.1017</code>、<code>lib.smartwrapper.api:1.3745</code> 低于当前 1.1941 / 1.1406 / 1.3793，是可见的降级路径；<code>*stub</code>（mainstub 1041、assiststub / settingsstub 1007）只提供 ABI 占位。</li>
+      <li><b>引擎—资源边界：</b>smartengine 经 JNI 落到 libgeneralcore-jni-v1001.so（词典解析 / 热词 / 短语）与 libmaxengine.so，intentengine 落到 libiFlyNLI.so / libintentengine.so，语音落到 libspeechlib / libEVad / opus；内置词典与模型只被 Native 层读取，用户词库留在应用私有存储，云端热词与分类词库则经 OkHttp 按需下发。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-deployment" data-view="deployment">
+  <style>
+    #view-deployment .view-head h2 { margin: 6px 0 8px; font-size: 24px; line-height: 1.3; color: var(--ink); }
+    #view-deployment .view-head p { margin: 0; max-width: 980px; color: var(--muted); line-height: 1.75; }
+    #view-deployment .diagram-scroll { margin-top: 18px; overflow-x: auto; padding-bottom: 4px; }
+    #view-deployment .dep-svg { display: block; width: 100%; height: auto; min-width: 820px; font-family: inherit; }
+    #view-deployment .view-notes { margin-top: 18px; }
+    #view-deployment .view-notes ul { margin: 8px 0 0; padding-left: 20px; }
+    #view-deployment .view-notes li { margin: 6px 0; line-height: 1.65; color: var(--muted); }
+
+    #view-deployment .dep-device { fill: #fbfdff; stroke: #b8c7da; stroke-width: 1.5; }
+    #view-deployment .dep-network { fill: #fbfdff; stroke: #b8c7da; stroke-width: 1.4; }
+    #view-deployment .dep-header { font-size: 14px; font-weight: 700; fill: var(--ink); }
+    #view-deployment .dep-sub { font-size: 11px; fill: var(--muted); }
+    #view-deployment .dep-title { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+    #view-deployment .dep-count { font-size: 10.5px; fill: var(--muted); }
+    #view-deployment .dep-proc-name { font-size: 9.8px; fill: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    #view-deployment .dep-line { font-size: 10.8px; fill: #33455e; }
+    #view-deployment .dep-line-sm { font-size: 10px; fill: #33455e; }
+    #view-deployment .dep-sep { stroke: #e4ecf5; stroke-width: 1; }
+    #view-deployment .dep-divider { stroke: #d6e0ec; stroke-width: 1; }
+
+    #view-deployment .dep-node .dep-front { stroke-width: 1.3; }
+    #view-deployment .dep-node .dep-top,
+    #view-deployment .dep-node .dep-side { stroke-width: 1; }
+    #view-deployment .dep-main .dep-front { fill: #f5f9ff; stroke: #9dbfe8; }
+    #view-deployment .dep-main .dep-top { fill: #dbe9fb; stroke: #9dbfe8; }
+    #view-deployment .dep-main .dep-side { fill: #c7dbf5; stroke: #9dbfe8; }
+    #view-deployment .dep-settings .dep-front { fill: #faf7ff; stroke: #b9a4e4; }
+    #view-deployment .dep-settings .dep-top { fill: #e8ddfb; stroke: #b9a4e4; }
+    #view-deployment .dep-settings .dep-side { fill: #d9c9f5; stroke: #b9a4e4; }
+    #view-deployment .dep-assist .dep-front { fill: #f3fbfc; stroke: #8fcbd2; }
+    #view-deployment .dep-assist .dep-top { fill: #d6f0f3; stroke: #8fcbd2; }
+    #view-deployment .dep-assist .dep-side { fill: #c0e4e8; stroke: #8fcbd2; }
+    #view-deployment .dep-mmp .dep-front { fill: #fffaf3; stroke: #e3b070; }
+    #view-deployment .dep-mmp .dep-top { fill: #fbe6cc; stroke: #e3b070; }
+    #view-deployment .dep-mmp .dep-side { fill: #f5d6ad; stroke: #e3b070; }
+    #view-deployment .dep-speechnote .dep-front { fill: #f4fbf7; stroke: #93c7ab; }
+    #view-deployment .dep-speechnote .dep-top { fill: #d7eee1; stroke: #93c7ab; }
+    #view-deployment .dep-speechnote .dep-side { fill: #c2e2d0; stroke: #93c7ab; }
+    #view-deployment .dep-aitalk .dep-front { fill: #f9f6ff; stroke: #b29ce0; }
+    #view-deployment .dep-aitalk .dep-top { fill: #e6dcfc; stroke: #b29ce0; }
+    #view-deployment .dep-aitalk .dep-side { fill: #d5c5f5; stroke: #b29ce0; }
+    #view-deployment .dep-other .dep-front { fill: #f8fafc; stroke: #b5c5d6; }
+    #view-deployment .dep-other .dep-top { fill: #e7edf4; stroke: #b5c5d6; }
+    #view-deployment .dep-other .dep-side { fill: #d8e2ec; stroke: #b5c5d6; }
+    #view-deployment .dep-shared .dep-front { fill: #f8fbfc; stroke: #a9c0ca; }
+    #view-deployment .dep-shared .dep-top { fill: #e3eef2; stroke: #a9c0ca; }
+    #view-deployment .dep-shared .dep-side { fill: #d3e2e8; stroke: #a9c0ca; }
+    #view-deployment .dep-cloud .dep-front { fill: #f4faff; stroke: #94bfe6; }
+    #view-deployment .dep-cloud .dep-top { fill: #d7ecfb; stroke: #94bfe6; }
+    #view-deployment .dep-cloud .dep-side { fill: #c2e0f7; stroke: #94bfe6; }
+
+    #view-deployment .dep-pill { fill: #fff3e2; stroke: #d98226; stroke-width: 1; stroke-dasharray: 3 2; }
+    #view-deployment .dep-pill-text { font-size: 9px; font-weight: 700; fill: #a45f14; }
+    #view-deployment .dep-onload { fill: #a45f14; font-weight: 700; }
+
+    #view-deployment .dep-bus { stroke: #3478dc; stroke-width: 2; fill: none; }
+    #view-deployment .dep-bus-link { stroke: #3478dc; stroke-width: 1.8; fill: none; }
+    #view-deployment .dep-junction { fill: #3478dc; }
+    #view-deployment .dep-bus-label-bg { fill: #fbfdff; }
+    #view-deployment .dep-bus-label { font-size: 10.5px; font-weight: 700; fill: #245ea8; }
+    #view-deployment .dep-https { stroke: #159baa; stroke-width: 1.8; stroke-dasharray: 6 4; fill: none; }
+    #view-deployment .dep-https-label-bg { fill: #fbfdff; }
+    #view-deployment .dep-https-label { font-size: 10.5px; font-weight: 700; fill: #0e7f8c; }
+    #view-deployment .dep-onload-line { stroke: #d98226; stroke-width: 1.8; stroke-dasharray: 2 3; fill: none; }
+    #view-deployment .dep-legend-title { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+    #view-deployment .dep-legend-text { font-size: 11px; font-weight: 700; fill: var(--ink); }
+    #view-deployment .dep-legend-sub { font-size: 9.5px; fill: var(--muted); }
+    #view-deployment .dep-note { font-size: 9.5px; fill: var(--muted); }
+    #view-deployment .dep-section { font-size: 11.5px; font-weight: 700; fill: var(--muted); }
+    #view-deployment .dep-service-title { font-size: 11.2px; font-weight: 700; fill: var(--ink); }
+    #view-deployment .dep-service-desc { font-size: 9.8px; fill: var(--muted); }
+    #view-deployment .dep-cloud-foot { font-size: 9.5px; fill: var(--muted); }
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">06 / Deployment Diagram</span>
+    <h2>部署视图：一个设备、多个进程、共享词库与 Native 库</h2>
+    <p>15.0.19 仅提供 arm64-v8a，minSdk 21 / targetSdk 33。应用在 Android 设备内拆分为约 14 个进程：主进程承载 FlyIME 与 smartengine，settings 进程组件最多（474 个），内容生态、语音速记、AI 通话等各自独立；进程间以 Binder/AIDL 通信，词库与模型从 assets 和 31 个 .so 加载，云端服务通过 HTTPS 按需下发。</p>
+  </div>
+
+  <div class="diagram-scroll">
+    <svg class="dep-svg" viewBox="0 0 1100 850" role="img" aria-label="讯飞输入法 15.0.19 部署图：Android 设备内的多进程、共享资源、Native 库与外部云端服务">
+      <title>讯飞输入法 15.0.19 部署图</title>
+      <defs>
+        <marker id="dep-arrow-blue" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8,4 L0,8 z" fill="#3478dc"/>
+        </marker>
+        <marker id="dep-arrow-cyan" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8,4 L0,8 z" fill="#159baa"/>
+        </marker>
+        <marker id="dep-arrow-orange" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8,4 L0,8 z" fill="#d98226"/>
+        </marker>
+      </defs>
+
+      <!-- Android 设备边界 -->
+      <rect class="dep-device" x="20" y="54" width="710" height="786" rx="18"/>
+      <line class="dep-divider" x1="20" y1="98" x2="730" y2="98"/>
+      <text class="dep-header" x="40" y="77">«device» Android 设备边界</text>
+      <text class="dep-sub" x="40" y="92">com.iflytek.inputmethod 15.0.19 · arm64-v8a · minSdk 21 / targetSdk 33</text>
+
+      <!-- 主进程 -->
+      <g class="dep-node dep-main">
+        <polygon class="dep-top" points="40,112 50,102 346,102 336,112"/>
+        <polygon class="dep-side" points="336,112 346,102 346,214 336,224"/>
+        <rect class="dep-front" x="40" y="112" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="56" y="133">主进程 · 101 组件</text>
+        <text class="dep-proc-name" x="56" y="149">com.iflytek.inputmethod</text>
+        <line class="dep-sep" x1="56" y1="156" x2="320" y2="156"/>
+        <text class="dep-line" x="56" y="172">FlyIME · 输入法服务 / 候选栏</text>
+        <text class="dep-line" x="56" y="187">smartengine · 核心引擎 + JNI</text>
+        <text class="dep-line" x="56" y="202">FIGI 组件框架 · ServiceBus</text>
+        <text class="dep-line" x="56" y="217">main Bundle（inpackage 常驻）</text>
+      </g>
+
+      <!-- settings 进程 -->
+      <g class="dep-node dep-settings">
+        <polygon class="dep-top" points="412,112 422,102 718,102 708,112"/>
+        <polygon class="dep-side" points="708,112 718,102 718,214 708,224"/>
+        <rect class="dep-front" x="412" y="112" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="428" y="133">settings 进程 · 474 组件</text>
+        <rect class="dep-pill" x="618" y="121" width="78" height="16" rx="8"/>
+        <text class="dep-pill-text" x="657" y="132.5" text-anchor="middle">singlebundle</text>
+        <text class="dep-proc-name" x="428" y="149">com.iflytek.inputmethod.settings</text>
+        <line class="dep-sep" x1="428" y1="156" x2="692" y2="156"/>
+        <text class="dep-line" x="428" y="172">settingsnew · effects</text>
+        <text class="dep-line" x="428" y="187">皮肤商城 · 广告下载</text>
+        <text class="dep-line dep-onload" x="428" y="202">DexClassLoader 按需加载</text>
+        <text class="dep-line" x="428" y="217">最重进程（474 组件）</text>
+      </g>
+
+      <!-- assist 进程 -->
+      <g class="dep-node dep-assist">
+        <polygon class="dep-top" points="40,256 50,246 346,246 336,256"/>
+        <polygon class="dep-side" points="336,256 346,246 346,358 336,368"/>
+        <rect class="dep-front" x="40" y="256" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="56" y="277">assist 进程 · 17 组件</text>
+        <text class="dep-proc-name" x="56" y="293">com.iflytek.inputmethod.assist</text>
+        <line class="dep-sep" x1="56" y1="300" x2="320" y2="300"/>
+        <text class="dep-line" x="56" y="316">辅助 / 调度 / 静默下载 / 降级</text>
+        <text class="dep-line" x="56" y="331">assist Bundle（inpackage）</text>
+        <text class="dep-line" x="56" y="346">download2 · security · ipl 等</text>
+        <text class="dep-line" x="56" y="361">基础服务与降级通道</text>
+      </g>
+
+      <!-- mmp 进程 -->
+      <g class="dep-node dep-mmp">
+        <polygon class="dep-top" points="412,256 422,246 718,246 708,256"/>
+        <polygon class="dep-side" points="708,256 718,246 718,358 708,368"/>
+        <rect class="dep-front" x="412" y="256" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="428" y="277">mmp 进程 · 20 组件</text>
+        <rect class="dep-pill" x="618" y="265" width="78" height="16" rx="8"/>
+        <text class="dep-pill-text" x="657" y="276.5" text-anchor="middle">singlebundle</text>
+        <text class="dep-proc-name" x="428" y="293">com.iflytek.inputmethod.mmp</text>
+        <line class="dep-sep" x1="428" y1="300" x2="692" y2="300"/>
+        <text class="dep-line" x="428" y="316">ViaFly 内容生态（皮肤/表情/商城）</text>
+        <text class="dep-line" x="428" y="331">X5 WebView 内核</text>
+        <text class="dep-line" x="428" y="346">mmp Bundle（singlebundle）</text>
+        <text class="dep-line dep-onload" x="428" y="361">独立 DEX · 按需加载</text>
+      </g>
+
+      <!-- speechnote 进程 -->
+      <g class="dep-node dep-speechnote">
+        <polygon class="dep-top" points="40,400 50,390 346,390 336,400"/>
+        <polygon class="dep-side" points="336,400 346,390 346,502 336,512"/>
+        <rect class="dep-front" x="40" y="400" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="56" y="421">speechnote 进程 · 22 组件</text>
+        <text class="dep-proc-name" x="56" y="437">com.iflytek.inputmethod.speechnote</text>
+        <line class="dep-sep" x1="56" y1="444" x2="320" y2="444"/>
+        <text class="dep-line" x="56" y="460">语音速记 / 录音</text>
+        <text class="dep-line" x="56" y="475">speechnote Bundle（hasSO）</text>
+        <text class="dep-line" x="56" y="490">19 Activity（报告清单）</text>
+        <text class="dep-line" x="56" y="505">语音相关 Native 库</text>
+      </g>
+
+      <!-- aitalk 进程 -->
+      <g class="dep-node dep-aitalk">
+        <polygon class="dep-top" points="412,400 422,390 718,390 708,400"/>
+        <polygon class="dep-side" points="708,400 718,390 718,502 708,512"/>
+        <rect class="dep-front" x="412" y="400" width="296" height="112" rx="6"/>
+        <text class="dep-title" x="428" y="421">aitalk 进程 · 1–9 组件</text>
+        <text class="dep-proc-name" x="428" y="437">com.iflytek.inputmethod.aitalk</text>
+        <line class="dep-sep" x1="428" y1="444" x2="692" y2="444"/>
+        <text class="dep-line" x="428" y="460">AI 通话</text>
+        <text class="dep-line" x="428" y="475">clientllm Bundle（aitalk 进程）</text>
+        <text class="dep-line" x="428" y="490">端侧大模型对话</text>
+        <text class="dep-line" x="428" y="505">独立进程，经 Binder 通信</text>
+      </g>
+
+      <!-- 其他进程 -->
+      <g class="dep-node dep-other">
+        <polygon class="dep-top" points="40,544 50,534 718,534 708,544"/>
+        <polygon class="dep-side" points="708,544 718,534 718,608 708,618"/>
+        <rect class="dep-front" x="40" y="544" width="668" height="74" rx="6"/>
+        <text class="dep-title" x="56" y="565">其他进程（plugin / mini 等）</text>
+        <text class="dep-line" x="56" y="582">plugin / plugin2 / wallpaper / bxextra / thridsdk / mmp.dexopt / :mini1 / :mini2</text>
+        <text class="dep-line" x="56" y="598">各 1–9 组件 · 与上述进程合计约 14 个进程（报告概览）</text>
+        <text class="dep-line" x="56" y="613">mmp.dexopt 参与 singlebundle 的 DexClassLoader 按需加载</text>
+      </g>
+
+      <!-- Binder / AIDL 总线 -->
+      <line class="dep-bus" x1="374" y1="168" x2="374" y2="534" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="168" x2="336" y2="168" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="168" x2="412" y2="168" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="312" x2="336" y2="312" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="312" x2="412" y2="312" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="456" x2="336" y2="456" marker-end="url(#dep-arrow-blue)"/>
+      <line class="dep-bus-link" x1="374" y1="456" x2="412" y2="456" marker-end="url(#dep-arrow-blue)"/>
+      <circle class="dep-junction" cx="374" cy="168" r="2.8"/>
+      <circle class="dep-junction" cx="374" cy="312" r="2.8"/>
+      <circle class="dep-junction" cx="374" cy="456" r="2.8"/>
+      <rect class="dep-bus-label-bg" x="330" y="225" width="88" height="16"/>
+      <text class="dep-bus-label" x="374" y="237" text-anchor="middle">Binder / AIDL</text>
+
+      <!-- 设备内共享资源 -->
+      <text class="dep-section" x="40" y="642">设备内共享资源与 Android 系统服务（同一设备边界内）</text>
+
+      <!-- 应用私有存储 -->
+      <g class="dep-node dep-shared">
+        <polygon class="dep-top" points="40,652 47,645 373,645 366,652"/>
+        <polygon class="dep-side" points="366,652 373,645 373,721 366,728"/>
+        <rect class="dep-front" x="40" y="652" width="326" height="76" rx="6"/>
+        <text class="dep-title" x="56" y="671">应用私有存储</text>
+        <text class="dep-line-sm" x="56" y="688">用户词库（E_PERSONAL_DICT）· 配置</text>
+        <text class="dep-line-sm" x="56" y="704">运行期生成，无 Root 无法读取</text>
+        <text class="dep-line-sm" x="56" y="719">APK 内无 SQLite 数据库</text>
+      </g>
+
+      <!-- assets 词库 / 模型 -->
+      <g class="dep-node dep-shared">
+        <polygon class="dep-top" points="382,652 389,645 715,645 708,652"/>
+        <polygon class="dep-side" points="708,652 715,645 715,721 708,728"/>
+        <rect class="dep-front" x="382" y="652" width="326" height="76" rx="6"/>
+        <text class="dep-title" x="398" y="671">assets 词库 / 模型</text>
+        <text class="dep-line-sm" x="398" y="688">21 个哈希词库（assets/internalDicts）</text>
+        <text class="dep-line-sm" x="398" y="704">4 个 .jet：成语 / 高频短语 / 网络用语 / 古诗词</text>
+        <text class="dep-line-sm" x="398" y="719">主词库 96a4d21d0f · RNN 940e67abb4 等</text>
+      </g>
+
+      <!-- 31 个 Native .so -->
+      <g class="dep-node dep-shared">
+        <polygon class="dep-top" points="40,740 47,733 373,733 366,740"/>
+        <polygon class="dep-side" points="366,740 373,733 373,817 366,824"/>
+        <rect class="dep-front" x="40" y="740" width="326" height="84" rx="6"/>
+        <text class="dep-title" x="56" y="759">31 个 Native .so（arm64-v8a）</text>
+        <text class="dep-line-sm" x="56" y="776">settingsnew（13.38 MB）· generalcore JNI（8 MB）</text>
+        <text class="dep-line-sm" x="56" y="790">maxengine · iFlyNLI · speechlib</text>
+        <text class="dep-line-sm" x="56" y="804">intentengine · search · mmkv · xcrash 等</text>
+        <text class="dep-line-sm" x="56" y="818">共 31 个 .so（35.3 MB）</text>
+      </g>
+
+      <!-- Android 系统服务 -->
+      <g class="dep-node dep-shared">
+        <polygon class="dep-top" points="382,740 389,733 715,733 708,740"/>
+        <polygon class="dep-side" points="708,740 715,733 715,817 708,824"/>
+        <rect class="dep-front" x="382" y="740" width="326" height="84" rx="6"/>
+        <text class="dep-title" x="398" y="759">Android 系统服务</text>
+        <text class="dep-line-sm" x="398" y="776">InputMethodManager · 输入法服务绑定</text>
+        <text class="dep-line-sm" x="398" y="790">Binder · 跨进程 IPC 基础</text>
+        <text class="dep-line-sm" x="398" y="804">WebView / X5 · mmp 内容生态</text>
+        <text class="dep-line-sm" x="398" y="818">系统 API · 输入法绑定 / IPC / WebView</text>
+      </g>
+
+      <!-- 外部网络边界 -->
+      <rect class="dep-network" x="756" y="54" width="324" height="386" rx="16"/>
+      <text class="dep-header" x="776" y="77">«network» 外部服务</text>
+      <text class="dep-sub" x="776" y="92">HTTPS 访问 · 报告未列出具体 URL</text>
+
+      <!-- 云端服务 3D 节点 -->
+      <g class="dep-node dep-cloud">
+        <polygon class="dep-top" points="786,124 796,114 1060,114 1050,124"/>
+        <polygon class="dep-side" points="1050,124 1060,114 1060,348 1050,358"/>
+        <rect class="dep-front" x="786" y="124" width="264" height="234" rx="7"/>
+        <text class="dep-title" x="802" y="150">云端服务（按需下发）</text>
+        <line class="dep-sep" x1="802" y1="158" x2="1034" y2="158"/>
+        <text class="dep-service-title" x="802" y="177">云端热词</text>
+        <text class="dep-service-desc" x="802" y="193">hotword / defaultsug / 节日魔法词</text>
+        <line class="dep-sep" x1="802" y1="205" x2="1034" y2="205"/>
+        <text class="dep-service-title" x="802" y="223">内容 / 商城</text>
+        <text class="dep-service-desc" x="802" y="239">ViaFly 皮肤 / 表情 / 会员</text>
+        <line class="dep-sep" x1="802" y1="251" x2="1034" y2="251"/>
+        <text class="dep-service-title" x="802" y="269">账号登录</text>
+        <text class="dep-service-desc" x="802" y="285">微信 / QQ / 微博 / 一键登录</text>
+        <line class="dep-sep" x1="802" y1="297" x2="1034" y2="297"/>
+        <text class="dep-service-title" x="802" y="315">广告服务</text>
+        <text class="dep-service-desc" x="802" y="331">穿山甲 / 快手联盟 / 广点通</text>
+        <text class="dep-cloud-foot" x="802" y="348">动态下发，不在 APK 内</text>
+      </g>
+
+      <!-- HTTPS 通信路径 -->
+      <line class="dep-https" x1="730" y1="200" x2="786" y2="200" marker-start="url(#dep-arrow-cyan)" marker-end="url(#dep-arrow-cyan)"/>
+      <rect class="dep-https-label-bg" x="740" y="183" width="36" height="13"/>
+      <text class="dep-https-label" x="758" y="193" text-anchor="middle">HTTPS</text>
+
+      <!-- 图例 -->
+      <rect class="dep-network" x="756" y="456" width="324" height="384" rx="16"/>
+      <text class="dep-legend-title" x="776" y="482">图例</text>
+      <line class="dep-divider" x1="776" y1="492" x2="1060" y2="492"/>
+
+      <line class="dep-bus-link" x1="776" y1="516" x2="822" y2="516" marker-start="url(#dep-arrow-blue)" marker-end="url(#dep-arrow-blue)"/>
+      <text class="dep-legend-text" x="834" y="512">Binder / AIDL（跨进程）</text>
+      <text class="dep-legend-sub" x="834" y="527">Remote*ProcessService · Message.what</text>
+
+      <line class="dep-https" x1="776" y1="556" x2="822" y2="556" marker-start="url(#dep-arrow-cyan)" marker-end="url(#dep-arrow-cyan)"/>
+      <text class="dep-legend-text" x="834" y="552">HTTPS</text>
+      <text class="dep-legend-sub" x="834" y="567">云端热词 / 内容 / 登录 / 广告</text>
+
+      <line class="dep-onload-line" x1="776" y1="596" x2="822" y2="596" marker-start="url(#dep-arrow-orange)" marker-end="url(#dep-arrow-orange)"/>
+      <text class="dep-legend-text" x="834" y="592">singlebundle 按需加载</text>
+      <text class="dep-legend-sub" x="834" y="607">DexClassLoader（mmp.dexopt / X5）</text>
+
+      <g class="dep-node dep-other">
+        <polygon class="dep-top" points="776,638 781,633 827,633 822,638"/>
+        <polygon class="dep-side" points="822,638 827,633 827,655 822,660"/>
+        <rect class="dep-front" x="776" y="638" width="46" height="22" rx="3"/>
+      </g>
+      <text class="dep-legend-text" x="838" y="648">部署节点（3D 盒子）</text>
+      <text class="dep-legend-sub" x="838" y="662">进程 / 共享资源 / 外部系统</text>
+
+      <line class="dep-divider" x1="776" y1="680" x2="1060" y2="680"/>
+      <text class="dep-note" x="776" y="702">• 进程组件数来自 Manifest 静态统计：</text>
+      <text class="dep-note" x="776" y="718">  主 101 / settings 474 / assist 17 /</text>
+      <text class="dep-note" x="776" y="734">  mmp 20 / speechnote 22。</text>
+      <text class="dep-note" x="776" y="750">• 14 个进程为报告概览；其余各 1–9 组件。</text>
+      <text class="dep-note" x="776" y="766">• APK：7 DEX · 31 .so · assets 1695 个；无 SQLite。</text>
+      <text class="dep-note" x="776" y="782">• 仅 arm64-v8a；离线静态逆向，未修改 APK。</text>
+      <text class="dep-note" x="776" y="798">• 词库哈希语义映射由 EngineConstants 还原。</text>
+      <text class="dep-note" x="776" y="814">• 云端 URL 与接口细节报告未列出。</text>
+    </svg>
+  </div>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li>主进程是输入法服务与 FIGI 组件框架的宿主，smartengine 通过 JNI 调用 libgeneralcore-jni / libmaxengine 等 Native 库；settings 进程以 474 个组件成为最重的进程。</li>
+      <li>跨进程通信由 Remote*ProcessService + AIDL/Binder 承担（KeystokeCommonIPC、ISearchSceneResource、IRemoteSmart 等），消息类型由 Message.what 分发（如 loadHotDictionary、loadUserDictionary、loadSearchScene）。</li>
+      <li>内置词库与模型随 APK 分发：assets/internalDicts 下 21 个哈希词库 + assets/dict 下 4 个 .jet；APK 内没有 SQLite 数据库，用户词库在运行期写入应用私有目录。</li>
+      <li>settingsnew、mmp 等 singlebundle 按 launch 策略经 DexClassLoader 按需加载；云端热词、节日/领域热词、分类词库以及内容/登录/广告服务通过 HTTPS 访问，报告未列出具体 URL。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-er" data-view="er">
+  <style>
+    #view-er .er-callout {
+      margin: 14px 0 16px;
+      padding: 12px 14px;
+      border: 1px solid #f0c990;
+      border-left: 4px solid #d98226;
+      border-radius: 10px;
+      background: #fff9f0;
+      color: #5a3d1c;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    #view-er .er-callout b { color: #8a4b0f; }
+    #view-er .diagram-scroll { overflow-x: auto; }
+    #view-er .diagram-scroll svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 900px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    #view-er .er-panel { stroke-width: 1.2; }
+    #view-er .ent-box { fill: #ffffff; stroke: #cfdae8; stroke-width: 1.1; }
+    #view-er .ent-box.dashed { stroke: #9b86d4; stroke-dasharray: 5 4; stroke-width: 1.3; }
+    #view-er .ent-head { stroke: none; }
+    #view-er .ent-name { fill: #ffffff; font-size: 14px; font-weight: 700; letter-spacing: .1px; }
+    #view-er .attr { font-size: 11px; fill: #17243a; }
+    #view-er .attr.sm { font-size: 10.5px; }
+    #view-er .attr .k { fill: #586b84; }
+    #view-er .attr .v { fill: #17243a; }
+    #view-er .h-blue { fill: #2f6fd0; }
+    #view-er .h-cyan { fill: #159baa; }
+    #view-er .h-green { fill: #2e7f62; }
+    #view-er .h-green2 { fill: #3d9777; }
+    #view-er .h-slate { fill: #6b7f99; }
+    #view-er .h-purple { fill: #7856ca; }
+    #view-er .h-orange { fill: #c07a2b; }
+    #view-er .dom-title { font-size: 16px; font-weight: 700; fill: #17243a; }
+    #view-er .dom-sub { font-size: 11px; fill: #586b84; }
+    #view-er .rel {
+      stroke: #4c6382;
+      stroke-width: 1.6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #view-er .rel-cross {
+      stroke: #b06a2a;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #view-er .rel-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #2b4768;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+    #view-er .rel-label.cross { fill: #9a5a1e; }
+    #view-er .caption { font-size: 11px; fill: #586b84; }
+    #view-er .legend-box { fill: #ffffff; stroke: #d6e0ec; stroke-width: 1; }
+    #view-er .legend-title { font-size: 12px; font-weight: 700; fill: #17243a; }
+    #view-er .legend-txt { font-size: 11px; fill: #586b84; }
+    #view-er .note-box { fill: #ffffff; stroke: #d6e0ec; stroke-width: 1; }
+    #view-er .note-title { font-size: 12px; font-weight: 700; fill: #17243a; }
+    #view-er .note-txt { font-size: 11px; fill: #586b84; }
+    #view-er .warn-title { font-size: 14px; font-weight: 700; fill: #9a5a1e; }
+    #view-er .warn-txt { font-size: 11px; fill: #6b4a24; }
+    #view-er .view-notes { margin-top: 18px; }
+    #view-er .view-notes li + li { margin-top: 6px; }
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">07 / ER Diagram</span>
+    <h2>ER Diagram：Bundle、词典资产与运行期词库的逻辑关系</h2>
+    <p>依据静态分析还原的三域逻辑 ER 图：左侧为 FIGI Bundle 清单与 Manifest 组件归属，中间为词典资产到可解码词条的映射，右侧为运行期用户词库、云端热词与白名单 / 分类词库。</p>
+  </div>
+
+  <div class="er-callout">
+    <b>边界声明：</b>APK 内没有 SQLite 数据库（无 <code>.db</code> / <code>.sqlite</code> 文件）。用户词库在运行期生成，存于应用私有目录，无 Root 无法读取。下图是依据静态分析还原的<b>逻辑实体关系</b>，不是物理数据库表结构；图中不标注主键、外键或 SQL。
+  </div>
+
+  <div class="diagram-scroll">
+    <svg viewBox="0 0 1200 900" role="img" aria-label="讯飞输入法逻辑 ER 图：Bundle 清单域、词典资源域、运行期与云端域，非 SQLite 表结构">
+      <title>逻辑 ER 图（不是 SQLite 表结构）</title>
+      <desc>三域逻辑实体关系：BundleInfo、BundleDependency、Component、Process；DictionaryAsset、HotwordEntry、ContactName、SimpleTrad、EmojiAssociation、ConfigAsset；UserDictEntry、CloudHotword、DomainWhitelist、ClassDictionary。</desc>
+
+      <rect x="0" y="0" width="1200" height="900" fill="#ffffff"/>
+
+      <!-- 域背景 -->
+      <rect class="er-panel" x="16" y="16" width="376" height="868" rx="16" fill="#f7faff" stroke="#d6e0ec"/>
+      <rect class="er-panel" x="404" y="16" width="384" height="868" rx="16" fill="#f6fbf9" stroke="#d3e5de"/>
+      <rect class="er-panel" x="800" y="16" width="384" height="868" rx="16" fill="#faf8ff" stroke="#e0d8f2"/>
+
+      <!-- 域标题 -->
+      <rect x="34" y="30" width="4" height="18" rx="2" fill="#3478dc"/>
+      <text class="dom-title" x="46" y="45">Bundle 清单域</text>
+      <text class="dom-sub" x="46" y="63">FIGI · app/dsg.java → bundle-manifest.json（26 个 Bundle）</text>
+
+      <rect x="422" y="30" width="4" height="18" rx="2" fill="#338868"/>
+      <text class="dom-title" x="434" y="45">词典资源域</text>
+      <text class="dom-sub" x="434" y="63">assets/internalDicts · assets/dict · assets/configs</text>
+
+      <rect x="818" y="30" width="4" height="18" rx="2" fill="#7856ca"/>
+      <text class="dom-title" x="830" y="45">运行期 / 云端域</text>
+      <text class="dom-sub" x="830" y="63">运行期生成 · 云端按需下发 · 清单驱动</text>
+
+      <!-- ================= 域 A：Bundle 清单域 ================= -->
+      <g>
+        <rect class="ent-box" x="34" y="82" width="340" height="206" rx="10"/>
+        <path class="ent-head h-blue" d="M34 92a10 10 0 0 1 10-10h320a10 10 0 0 1 10 10v20H34z"/>
+        <text class="ent-name" x="46" y="103">BundleInfo</text>
+        <text class="attr" x="46" y="127"><tspan class="k">pkgName</tspan><tspan class="v" dx="8">如 main / settingsnew</tspan></text>
+        <text class="attr" x="46" y="143.5"><tspan class="k">version</tspan><tspan class="v" dx="8">Bundle 版本</tspan></text>
+        <text class="attr" x="46" y="160"><tspan class="k">launch</tspan><tspan class="v" dx="8">加载策略</tspan></text>
+        <text class="attr" x="46" y="176.5"><tspan class="k">process</tspan><tspan class="v" dx="8">归属进程</tspan></text>
+        <text class="attr" x="46" y="193"><tspan class="k">hasSO</tspan><tspan class="v" dx="8">是否含 .so</tspan></text>
+        <text class="attr" x="46" y="209.5"><tspan class="k">build_mode</tspan><tspan class="v" dx="8">inpackage / singlebundle</tspan></text>
+        <text class="attr" x="46" y="226"><tspan class="k">activities</tspan><tspan class="v" dx="8">如 settingsnew 267 个</tspan></text>
+        <text class="attr" x="46" y="242.5"><tspan class="k">services</tspan><tspan class="v" dx="8">如 minigame 22 个</tspan></text>
+        <text class="attr" x="46" y="259"><tspan class="k">abilities</tspan><tspan class="v" dx="8">如 main 194 个</tspan></text>
+        <text class="attr" x="46" y="275.5"><tspan class="k">depend_apis</tspan><tspan class="v" dx="8">lib.*.api:版本</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="34" y="330" width="160" height="108" rx="10"/>
+        <path class="ent-head h-blue" d="M34 340a10 10 0 0 1 10-10h140a10 10 0 0 1 10 10v20H34z"/>
+        <text class="ent-name" x="46" y="351">BundleDependency</text>
+        <text class="attr sm" x="46" y="375"><tspan class="k">api:version</tspan><tspan class="v" dx="6">依赖声明</tspan></text>
+        <text class="attr sm" x="46" y="391.5"><tspan class="k">示例</tspan><tspan class="v" dx="6">lib.smart.api:1.1941</tspan></text>
+        <text class="attr sm" x="46" y="408"><tspan class="k">降级</tspan><tspan class="v" dx="6">BundleDegradeItem</tspan></text>
+        <text class="attr sm" x="46" y="424.5"><tspan class="k">匹配</tspan><tspan class="v" dx="6">EnableCode</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="214" y="330" width="160" height="108" rx="10"/>
+        <path class="ent-head h-cyan" d="M214 340a10 10 0 0 1 10-10h140a10 10 0 0 1 10 10v20H214z"/>
+        <text class="ent-name" x="226" y="351">Process</text>
+        <text class="attr sm" x="226" y="375"><tspan class="k">进程名</tspan><tspan class="v" dx="6">约 14 个</tspan></text>
+        <text class="attr sm" x="226" y="391.5"><tspan class="k">组件数</tspan><tspan class="v" dx="6">101 / 474 / …</tspan></text>
+        <text class="attr sm" x="226" y="408"><tspan class="k">IPC</tspan><tspan class="v" dx="6">remote.*Service</tspan></text>
+        <text class="attr sm" x="226" y="424.5"><tspan class="k">通道</tspan><tspan class="v" dx="6">AIDL / Message.what</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="34" y="500" width="340" height="108" rx="10"/>
+        <path class="ent-head h-blue" d="M34 510a10 10 0 0 1 10-10h320a10 10 0 0 1 10 10v20H34z"/>
+        <text class="ent-name" x="46" y="521">Component</text>
+        <text class="attr" x="46" y="545"><tspan class="k">类型</tspan><tspan class="v" dx="8">Activity / Service / Receiver / Provider</tspan></text>
+        <text class="attr" x="46" y="561.5"><tspan class="k">数量</tspan><tspan class="v" dx="8">579 / 49 / 10 / 16</tspan></text>
+        <text class="attr" x="46" y="578"><tspan class="k">归属</tspan><tspan class="v" dx="8">AndroidManifest 声明</tspan></text>
+        <text class="attr" x="46" y="594.5"><tspan class="k">alias</tspan><tspan class="v" dx="8">activity-alias ×4</tspan></text>
+      </g>
+
+      <!-- 域 A 关系 -->
+      <g>
+        <path class="rel" d="M112 288V330M105 330L112 318L119 330"/>
+        <line class="rel" x1="106" y1="298" x2="118" y2="298"/>
+        <text class="rel-label" x="119" y="313">1:N</text>
+
+        <path class="rel" d="M204 288V500M197 500L204 488L211 500"/>
+        <line class="rel" x1="198" y1="298" x2="210" y2="298"/>
+        <text class="rel-label" x="213" y="474">1:N</text>
+
+        <path class="rel" d="M293 288V330M286 288L293 300L300 288M286 330L293 318L300 330"/>
+        <text class="rel-label" x="303" y="313">N:M</text>
+
+        <path class="rel" d="M293 438V500M286 500L293 488L300 500"/>
+        <line class="rel" x1="287" y1="448" x2="299" y2="448"/>
+        <text class="rel-label" x="303" y="474">1:N</text>
+      </g>
+
+      <!-- 域 A 图例 -->
+      <rect class="legend-box" x="34" y="640" width="340" height="212" rx="10"/>
+      <text class="legend-title" x="48" y="664">图例</text>
+      <line class="rel" x1="48" y1="690" x2="118" y2="690"/>
+      <line class="rel" x1="98" y1="682" x2="98" y2="698"/>
+      <text class="legend-txt" x="130" y="694">1 端：单条竖线（一）</text>
+      <line class="rel" x1="48" y1="720" x2="118" y2="720"/>
+      <path class="rel" d="M118 712L106 720L118 728"/>
+      <text class="legend-txt" x="130" y="724">N 端：鸦爪（多）</text>
+      <text class="legend-txt" x="48" y="760">· BundleInfo 字段来自 app/dsg.java 清单</text>
+      <text class="legend-txt" x="48" y="780">· 组件数 579 / 49 / 10 / 16 来自 Manifest</text>
+      <text class="legend-txt" x="48" y="800">· Bundle ↔ Process 按 launch/process 归属（N:M）</text>
+      <text class="legend-txt" x="48" y="820">· *stub 仅提供 ABI 版本占位，无业务代码</text>
+
+      <!-- ================= 域 B：词典资源域 ================= -->
+      <g>
+        <rect class="ent-box" x="424" y="82" width="344" height="160" rx="10"/>
+        <path class="ent-head h-green" d="M424 92a10 10 0 0 1 10-10h324a10 10 0 0 1 10 10v20H424z"/>
+        <text class="ent-name" x="436" y="103">DictionaryAsset</text>
+        <text class="attr" x="436" y="127"><tspan class="k">hashName</tspan><tspan class="v" dx="8">96a4d21d0f（示例）</tspan></text>
+        <text class="attr" x="436" y="143.5"><tspan class="k">originalName</tspan><tspan class="v" dx="8">maindict.lit（示例）</tspan></text>
+        <text class="attr" x="436" y="160"><tspan class="k">constant</tspan><tspan class="v" dx="8">ASSETS_MAIN_DICT</tspan></text>
+        <text class="attr" x="436" y="176.5"><tspan class="k">purpose</tspan><tspan class="v" dx="8">中文核心主词库</tspan></text>
+        <text class="attr" x="436" y="193"><tspan class="k">size</tspan><tspan class="v" dx="8">12.13 MB（示例）</tspan></text>
+        <text class="attr" x="436" y="209.5"><tspan class="k">format</tspan><tspan class="v" dx="8">lit\n（TLV 块结构）</tspan></text>
+        <text class="attr" x="436" y="226"><tspan class="k">decoded</tspan><tspan class="v" dx="8">否（专有编码，未还原明文）</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="424" y="300" width="164" height="128" rx="10"/>
+        <path class="ent-head h-green2" d="M424 310a10 10 0 0 1 10-10h144a10 10 0 0 1 10 10v20H424z"/>
+        <text class="ent-name" x="436" y="321">HotwordEntry</text>
+        <text class="attr sm" x="436" y="345"><tspan class="k">keyword</tspan><tspan class="v" dx="6">联想关键词</tspan></text>
+        <text class="attr sm" x="436" y="361.5"><tspan class="k">priority</tspan><tspan class="v" dx="6">优先级（如 1）</tspan></text>
+        <text class="attr sm" x="436" y="378"><tspan class="k">entry</tspan><tspan class="v" dx="6">词条文本</tspan></text>
+        <text class="attr sm" x="436" y="394.5"><tspan class="k">source</tspan><tspan class="v" dx="6">cphrase_default.jet</tspan></text>
+        <text class="attr sm" x="436" y="411"><tspan class="k">count</tspan><tspan class="v" dx="6">285 条（已解码）</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="612" y="300" width="156" height="128" rx="10"/>
+        <path class="ent-head h-green2" d="M612 310a10 10 0 0 1 10-10h136a10 10 0 0 1 10 10v20H612z"/>
+        <text class="ent-name" x="624" y="321">ContactName</text>
+        <text class="attr sm" x="624" y="345"><tspan class="k">surname</tspan><tspan class="v" dx="6">丁 / 万俟 / 上官</tspan></text>
+        <text class="attr sm" x="624" y="361.5"><tspan class="k">flag</tspan><tspan class="v" dx="6">标志位</tspan></text>
+        <text class="attr sm" x="624" y="378"><tspan class="k">文件</tspan><tspan class="v" dx="6">contact_name.bin</tspan></text>
+        <text class="attr sm" x="624" y="394.5"><tspan class="k">count</tspan><tspan class="v" dx="6">639 条</tspan></text>
+        <text class="attr sm" x="624" y="411"><tspan class="k">decoded</tspan><tspan class="v" dx="6">是</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="424" y="460" width="164" height="108" rx="10"/>
+        <path class="ent-head h-green2" d="M424 470a10 10 0 0 1 10-10h144a10 10 0 0 1 10 10v20H424z"/>
+        <text class="ent-name" x="436" y="481">SimpleTrad</text>
+        <text class="attr sm" x="436" y="505"><tspan class="k">source</tspan><tspan class="v" dx="6">简体单字</tspan></text>
+        <text class="attr sm" x="436" y="521.5"><tspan class="k">target</tspan><tspan class="v" dx="6">繁体字</tspan></text>
+        <text class="attr sm" x="436" y="538"><tspan class="k">文件</tspan><tspan class="v" dx="6">simple_trad.lit</tspan></text>
+        <text class="attr sm" x="436" y="554.5"><tspan class="k">count</tspan><tspan class="v" dx="6">2561 条（已解码）</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="612" y="460" width="156" height="108" rx="10"/>
+        <path class="ent-head h-green2" d="M612 470a10 10 0 0 1 10-10h136a10 10 0 0 1 10 10v20H612z"/>
+        <text class="ent-name" x="624" y="481">EmojiAssociation</text>
+        <text class="attr sm" x="624" y="505"><tspan class="k">keyword</tspan><tspan class="v" dx="6">如「闪电」</tspan></text>
+        <text class="attr sm" x="624" y="521.5"><tspan class="k">codepoint</tspan><tspan class="v" dx="6">26A1,3</tspan></text>
+        <text class="attr sm" x="624" y="538"><tspan class="k">文件</tspan><tspan class="v" dx="6">uass_emoji.jet</tspan></text>
+        <text class="attr sm" x="624" y="554.5"><tspan class="k">count</tspan><tspan class="v" dx="6">712 条（已解码）</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="424" y="600" width="344" height="108" rx="10"/>
+        <path class="ent-head h-slate" d="M424 610a10 10 0 0 1 10-10h324a10 10 0 0 1 10 10v20H424z"/>
+        <text class="ent-name" x="436" y="621">ConfigAsset</text>
+        <text class="attr" x="436" y="645"><tspan class="k">位置</tspan><tspan class="v" dx="8">assets/configs/*.json</tspan></text>
+        <text class="attr" x="436" y="661.5"><tspan class="k">文件名</tspan><tspan class="v" dx="8">8 位十六进制 MD5 前缀</tspan></text>
+        <text class="attr" x="436" y="678"><tspan class="k">内容</tspan><tspan class="v" dx="8">混淆（25 个配置文件）</tspan></text>
+        <text class="attr" x="436" y="694.5"><tspan class="k">解析</tspan><tspan class="v" dx="8">native 校验 / 解密</tspan></text>
+      </g>
+
+      <!-- 域 B 关系：DictionaryAsset 1:N 词条（仅已解码/可解析资产） -->
+      <g>
+        <path class="rel" d="M600 242V444"/>
+        <line class="rel" x1="594" y1="252" x2="606" y2="252"/>
+
+        <path class="rel" d="M600 266H506V300M499 300L506 288L513 300"/>
+        <text class="rel-label" x="516" y="283">1:N</text>
+
+        <path class="rel" d="M600 270H690V300M683 300L690 288L697 300"/>
+        <text class="rel-label" x="700" y="283">1:N</text>
+
+        <path class="rel" d="M600 444H506V460M499 460L506 448L513 460"/>
+        <text class="rel-label" x="516" y="456">1:N</text>
+
+        <path class="rel" d="M600 444H690V460M683 460L690 448L697 460"/>
+        <text class="rel-label" x="700" y="456">1:N</text>
+      </g>
+
+      <!-- 域 B 说明 -->
+      <rect class="note-box" x="424" y="724" width="344" height="140" rx="10"/>
+      <text class="note-title" x="438" y="748">关系说明</text>
+      <text class="note-txt" x="438" y="772">· 仅已解码 / 可解析的 DictionaryAsset 展开词条；</text>
+      <text class="note-txt" x="438" y="790">  主词库、RNN 等专有编码资产未还原明文。</text>
+      <text class="note-txt" x="438" y="810">· 哈希文件名 → originalName / constant 的映射</text>
+      <text class="note-txt" x="438" y="828">  由 EngineConstants、SmartResConstants 还原。</text>
+      <text class="note-txt" x="438" y="848">· ConfigAsset 由 native 校验 / 解密，不直接成词条。</text>
+
+      <!-- ================= 域 C：运行期 / 云端域 ================= -->
+      <g>
+        <rect class="ent-box dashed" x="820" y="82" width="344" height="128" rx="10"/>
+        <path class="ent-head h-purple" d="M820 92a10 10 0 0 1 10-10h324a10 10 0 0 1 10 10v20H820z"/>
+        <text class="ent-name" x="832" y="103">UserDictEntry</text>
+        <text class="attr" x="832" y="127"><tspan class="k">生成</tspan><tspan class="v" dx="8">运行期（E_PERSONAL_DICT(1)）</tspan></text>
+        <text class="attr" x="832" y="143.5"><tspan class="k">存储</tspan><tspan class="v" dx="8">应用私有目录</tspan></text>
+        <text class="attr" x="832" y="160"><tspan class="k">读取</tspan><tspan class="v" dx="8">无 Root 无法读取</tspan></text>
+        <text class="attr" x="832" y="176.5"><tspan class="k">加载</tspan><tspan class="v" dx="8">IPC loadUserDictionary</tspan></text>
+        <text class="attr" x="832" y="193"><tspan class="k">APK 内</tspan><tspan class="v" dx="8">无（运行期生成）</tspan></text>
+      </g>
+      <text class="caption" x="820" y="228">运行期实体，不属于 APK 静态资产</text>
+
+      <g>
+        <rect class="ent-box dashed" x="820" y="246" width="344" height="128" rx="10"/>
+        <path class="ent-head h-purple" d="M820 256a10 10 0 0 1 10-10h324a10 10 0 0 1 10 10v20H820z"/>
+        <text class="ent-name" x="832" y="267">CloudHotword</text>
+        <text class="attr" x="832" y="291"><tspan class="k">来源</tspan><tspan class="v" dx="8">云端按需下发</tspan></text>
+        <text class="attr" x="832" y="307.5"><tspan class="k">协议</tspan><tspan class="v" dx="8">hotword / defaultsug</tspan></text>
+        <text class="attr" x="832" y="324"><tspan class="k">指令</tspan><tspan class="v" dx="8">170 / 174 / 42（GET_*_HOT_WORD）</tspan></text>
+        <text class="attr" x="832" y="340.5"><tspan class="k">内容</tspan><tspan class="v" dx="8">节日魔法词、领域热词</tspan></text>
+        <text class="attr" x="832" y="357"><tspan class="k">APK 内</tspan><tspan class="v" dx="8">无（独立于 APK 资产）</tspan></text>
+      </g>
+      <text class="caption" x="820" y="392">独立于 APK 资产，经 UrlAddresses 请求动态下发</text>
+
+      <g>
+        <rect class="ent-box" x="820" y="426" width="170" height="108" rx="10"/>
+        <path class="ent-head h-orange" d="M820 436a10 10 0 0 1 10-10h150a10 10 0 0 1 10 10v20H820z"/>
+        <text class="ent-name" x="832" y="447">DomainWhitelist</text>
+        <text class="attr sm" x="832" y="471"><tspan class="k">文件</tspan><tspan class="v" dx="6">dict_white_list.json</tspan></text>
+        <text class="attr sm" x="832" y="487.5"><tspan class="k">领域</tspan><tspan class="v" dx="6">10 个垂直领域</tspan></text>
+        <text class="attr sm" x="832" y="504"><tspan class="k">热词</tspan><tspan class="v" dx="6">100 条</tspan></text>
+        <text class="attr sm" x="832" y="520.5"><tspan class="k">展开</tspan><tspan class="v" dx="6">100 个领域热词</tspan></text>
+      </g>
+
+      <g>
+        <rect class="ent-box" x="1014" y="426" width="150" height="108" rx="10"/>
+        <path class="ent-head h-orange" d="M1014 436a10 10 0 0 1 10-10h130a10 10 0 0 1 10 10v20H1014z"/>
+        <text class="ent-name" x="1026" y="447">ClassDictionary</text>
+        <text class="attr sm" x="1026" y="471"><tspan class="k">配置</tspan><tspan class="v" dx="6">class_dict.json</tspan></text>
+        <text class="attr sm" x="1026" y="487.5"><tspan class="k">触发</tspan><tspan class="v" dx="6">前台 App 包名</tspan></text>
+        <text class="attr sm" x="1026" y="504"><tspan class="k">下载</tspan><tspan class="v" dx="6">6 个分类词库</tspan></text>
+        <text class="attr sm" x="1026" y="520.5"><tspan class="k">文件</tspan><tspan class="v" dx="6">.dicts</tspan></text>
+      </g>
+
+      <!-- 跨域关系：DomainWhitelist 1:N HotwordEntry -->
+      <g>
+        <path class="rel-cross" d="M850 534V588H414V369H424M424 362L414 369L424 376"/>
+        <line class="rel-cross" x1="844" y1="543" x2="856" y2="543"/>
+        <text class="rel-label cross" x="620" y="582">1:N 领域热词白名单</text>
+      </g>
+
+      <!-- 域 C 边界说明 -->
+      <rect x="820" y="600" width="344" height="190" rx="12" fill="#fff9f0" stroke="#f0c990" stroke-width="1.2"/>
+      <rect x="820" y="600" width="5" height="190" rx="2.5" fill="#d98226"/>
+      <text class="warn-title" x="838" y="628">边界说明</text>
+      <text class="warn-txt" x="838" y="654">· APK 内没有 SQLite 数据库（无 .db / .sqlite）</text>
+      <text class="warn-txt" x="838" y="674">· 本图是静态分析还原的逻辑实体关系，</text>
+      <text class="warn-txt" x="838" y="694">  不是物理数据库表结构，无主键 / 外键 / SQL</text>
+      <text class="warn-txt" x="838" y="714">· UserDictEntry 存于应用私有目录，无 Root 不可读</text>
+      <text class="warn-txt" x="838" y="734">· CloudHotword 由云端按需下发，不在 APK 内</text>
+      <text class="warn-txt" x="838" y="754">· DomainWhitelist / ClassDictionary 属清单类资产，</text>
+      <text class="warn-txt" x="838" y="772">  在运行期驱动领域热词与分类词库下载</text>
+
+      <line class="rel-cross" x1="820" y1="820" x2="866" y2="820"/>
+      <text class="caption" x="876" y="824">跨域逻辑关系（白名单 → 热词）</text>
+      <text class="caption" x="820" y="848">全部连线均为逻辑关系，不表示数据库外键约束</text>
+    </svg>
+  </div>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li><b>这是逻辑模型，不是 SQLite 表。</b>APK 内没有 SQLite 数据库，用户词库在运行期生成并写入应用私有目录，无 Root 无法读取；图中实体、属性与连线均为静态分析还原的逻辑关系，不代表真实表结构、主键或外键约束。</li>
+      <li><b>Bundle 清单域。</b>BundleInfo 字段来自 <code>app/dsg.java</code> / bundle-manifest.json；Bundle 1:N Component（activities / services / abilities 声明），Process 1:N Component（Manifest 归属），Bundle 1:N BundleDependency（<code>lib.*.api:版本</code> 与降级项），Bundle 与 Process 按清单 launch / process 字段归属，记为 N:M。</li>
+      <li><b>词典资源域。</b>DictionaryAsset 以哈希文件名加 EngineConstants / SmartResConstants 还原的常量、原始名标识；仅已解码或可解析的资产才展开为 HotwordEntry、ContactName、SimpleTrad、EmojiAssociation 等词条，主词库 <code>96a4d21d0f</code>、RNN <code>940e67abb4</code> 等专有编码资产未还原明文。</li>
+      <li><b>运行期与云端。</b>UserDictEntry 运行期生成（<code>E_PERSONAL_DICT(1)</code>，经 IPC <code>loadUserDictionary</code> 加载），不在 APK 内；CloudHotword 由云端按需下发，独立于 APK 资产；DomainWhitelist 1:N HotwordEntry，ClassDictionary 按前台 App 包名触发下载 6 个分类词库（<code>.dicts</code>）。</li>
+    </ul>
+  </div>
+</section>
+<section class="view-panel" id="view-arc42" data-view="arc42">
+  <style>
+    #view-arc42 { color: var(--ink); }
+    #view-arc42 .arc-scroll { padding-bottom: 6px; }
+    #view-arc42 .arc-map {
+      min-width: 1000px;
+      display: grid;
+      gap: 14px;
+      position: relative;
+      padding: 4px 2px 4px 0;
+    }
+    #view-arc42 .arc-map::before {
+      content: "";
+      position: absolute;
+      left: 17px;
+      top: 40px;
+      bottom: 40px;
+      width: 2px;
+      background: linear-gradient(to bottom, #b9cbe6, #a8d7dd, #c9bcea, #eccba4);
+      border-radius: 2px;
+    }
+    #view-arc42 .arc-map-head {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 12px;
+      padding: 0 12px 0 44px;
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    #view-arc42 .arc-row {
+      --tone: var(--blue);
+      --tint: #eef4fd;
+      --edge: rgba(52,120,220,.22);
+      display: grid;
+      grid-template-columns: 150px repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+      padding: 12px;
+      padding-left: 44px;
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      background: var(--tint);
+    }
+    #view-arc42 .arc-row[data-tone="blue"]   { --tone: #3478dc; --tint: #eef4fd; --edge: rgba(52,120,220,.24); }
+    #view-arc42 .arc-row[data-tone="cyan"]   { --tone: #159baa; --tint: #e9f6f8; --edge: rgba(21,155,170,.24); }
+    #view-arc42 .arc-row[data-tone="purple"] { --tone: #7856ca; --tint: #f2eefb; --edge: rgba(120,86,202,.24); }
+    #view-arc42 .arc-row[data-tone="orange"] { --tone: #d98226; --tint: #fdf4ea; --edge: rgba(217,130,38,.26); }
+    #view-arc42 .arc-row::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      border-radius: 50%;
+      background: var(--tone);
+      box-shadow: 0 0 0 4px var(--tint), 0 0 0 5px var(--edge);
+    }
+    #view-arc42 .arc-band {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-left: 3px solid var(--tone);
+      padding-left: 10px;
+    }
+    #view-arc42 .arc-band strong {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--tone);
+    }
+    #view-arc42 .arc-band span {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: .02em;
+    }
+    #view-arc42 .arc-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 12px 13px 11px;
+      background: var(--card);
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(23,36,58,.04);
+    }
+    #view-arc42 .arc-num {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 4px 6px;
+      border-radius: 6px;
+      color: var(--tone);
+      background: var(--tint);
+      font-variant-numeric: tabular-nums;
+    }
+    #view-arc42 .arc-card h3 {
+      margin: 8px 0 7px;
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    #view-arc42 .arc-card ul {
+      flex: 1;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #view-arc42 .arc-card li {
+      position: relative;
+      padding-left: 11px;
+      margin: 0 0 4px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #33455f;
+      overflow-wrap: anywhere;
+    }
+    #view-arc42 .arc-card li:last-child { margin-bottom: 0; }
+    #view-arc42 .arc-card li::before {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: .62em;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--tone);
+      opacity: .7;
+    }
+    #view-arc42 .arc-card .jump {
+      align-self: flex-start;
+      margin-top: 9px;
+      padding: 3px 9px;
+      font-size: 11px;
+      line-height: 1.4;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--edge);
+      background: #fff;
+      color: var(--tone);
+      cursor: pointer;
+    }
+    #view-arc42 .arc-card .jump:hover { background: var(--tint); }
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">08 / arc42</span>
+    <h2>arc42 架构文档地图</h2>
+    <p>把 arc42 的 12 个章节铺成一张可跳转的文档画布：左侧轴线串起四组章节，右侧卡片填入本报告能够直接支撑的真实事实，用卡片底色区分上下文、构建、部署与质量四个阅读区。</p>
+  </div>
+
+  <div class="diagram-scroll arc-scroll">
+    <div class="arc-map" role="group" aria-label="arc42 十二章文档地图">
+      <div class="arc-map-head">
+        <span>章节组</span>
+        <span>章节卡片 · 自左向右</span>
+      </div>
+
+      <div class="arc-row" data-tone="blue">
+        <div class="arc-band">
+          <strong>上下文与约束</strong>
+          <span>第 1–3 章 · 系统是什么</span>
+        </div>
+
+        <article class="arc-card">
+          <span class="arc-num">01</span>
+          <h3>引言与目标</h3>
+          <ul>
+            <li>样本 com.iflytek.inputmethod 15.0.19（15812）</li>
+            <li>输入法核心：拼音 / 笔画 / 手写 / 英文解码</li>
+            <li>语音与 AI：速记、翻译、OCR、AI 助手</li>
+            <li>ViaFly 内容生态：皮肤、表情、会员、商城</li>
+          </ul>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">02</span>
+          <h3>约束</h3>
+          <ul>
+            <li>minSdk 21 / targetSdk 33，仅 arm64-v8a</li>
+            <li>71 MB / 6230 条目：7 DEX、31 个 .so</li>
+            <li>assets 1695（34.8 MB）、res 4342</li>
+            <li>仅离线静态逆向，未修改或重打包 APK</li>
+          </ul>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">03</span>
+          <h3>上下文与范围</h3>
+          <ul>
+            <li>用户：键盘、候选栏与语音输入交互</li>
+            <li>编辑框：InputMethodService / InputConnection</li>
+            <li>云端：热词、联想、分类词库按需下发</li>
+            <li>Android：IMS、多进程与 X5 WebView</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="arc-row" data-tone="cyan">
+        <div class="arc-band">
+          <strong>方案与构建</strong>
+          <span>第 4–6 章 · 系统怎么搭</span>
+        </div>
+
+        <article class="arc-card">
+          <span class="arc-num">04</span>
+          <h3>解决方案策略</h3>
+          <ul>
+            <li>FIGI：OSGi 风格 Bundle 框架 + ServiceBus</li>
+            <li>inpackage 常驻；singlebundle 经 DexClassLoader 按需加载</li>
+            <li>多进程 + Binder / AIDL 隔离</li>
+            <li>JNI 引擎承载解码与词典解析</li>
+          </ul>
+          <button type="button" class="jump" data-jump="layered">查看分层视图</button>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">05</span>
+          <h3>构建块视图</h3>
+          <ul>
+            <li>26 个 Bundle：main、smartengine、speechengine、settingsnew、mmp…</li>
+            <li>宿主 FlyApp + 输入法服务 FlyIME</li>
+            <li>Manifest：579 Activity / 49 Service / 16 Provider</li>
+            <li>核心引擎 smartengine + JNI</li>
+          </ul>
+          <button type="button" class="jump" data-jump="c4">查看 C4 模型</button>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">06</span>
+          <h3>运行时视图</h3>
+          <ul>
+            <li>候选主链路：FlyIME → imeProxy → InputConnection → 引擎</li>
+            <li>跨进程 IPC：remote.*ProcessService + AIDL</li>
+            <li>Message.what 分发（如 loadHotDictionary）</li>
+            <li>语音 / AI 支路：speech、NLI、clientllm</li>
+          </ul>
+          <button type="button" class="jump" data-jump="sequence">查看时序视图</button>
+        </article>
+      </div>
+
+      <div class="arc-row" data-tone="purple">
+        <div class="arc-band">
+          <strong>部署与横切</strong>
+          <span>第 7–9 章 · 系统怎么跑</span>
+        </div>
+
+        <article class="arc-card">
+          <span class="arc-num">07</span>
+          <h3>部署视图</h3>
+          <ul>
+            <li>默认主进程：FlyIME + 核心引擎（101 组件）</li>
+            <li>settings：474 组件，组件最重</li>
+            <li>assist 17 / mmp 20 / speechnote 22</li>
+            <li>aitalk、bxextra、plugin、:mini1/:mini2 等</li>
+          </ul>
+          <button type="button" class="jump" data-jump="deployment">查看部署视图</button>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">08</span>
+          <h3>横切概念</h3>
+          <ul>
+            <li>安全：security Bundle、词库哈希、liblwl</li>
+            <li>可观测：CrashCollector / APM / xCrash</li>
+            <li>配置与主题：settingsnew、effects、皮肤</li>
+            <li>版本匹配与降级：*DegradeService、EnableCode</li>
+          </ul>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">09</span>
+          <h3>架构决策</h3>
+          <ul>
+            <li>自研 OSGi 风格 FIGI 管理 26 个 Bundle</li>
+            <li>Native 词典 + CRC 校验与回退</li>
+            <li>DexClassLoader 按需加载 singlebundle</li>
+            <li>内容生态外置 mmp + X5 WebView</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="arc-row" data-tone="orange">
+        <div class="arc-band">
+          <strong>质量与风险</strong>
+          <span>第 10–12 章 · 靠什么守住</span>
+        </div>
+
+        <article class="arc-card">
+          <span class="arc-num">10</span>
+          <h3>质量要求</h3>
+          <ul>
+            <li>离线可用：内置词典 + 本地解码</li>
+            <li>稳定性：CRC 失败回退、降级服务</li>
+            <li>性能与包体：71 MB、7 DEX、31 个 .so</li>
+            <li>兼容 Android 5.0–13（minSdk 21 / targetSdk 33）</li>
+          </ul>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">11</span>
+          <h3>风险与技术债</h3>
+          <ul>
+            <li>173 处混淆类 jadx 反编译报错</li>
+            <li>主词库 / RNN 专有编码未还原明文</li>
+            <li>约 14 个进程，IPC 与降级路径复杂</li>
+            <li>71 MB 体积 + 多类三方 SDK</li>
+          </ul>
+        </article>
+
+        <article class="arc-card">
+          <span class="arc-num">12</span>
+          <h3>术语表</h3>
+          <ul>
+            <li>FIGI / Bundle / ServiceBus</li>
+            <li>JNI / NLI / RNN</li>
+            <li>AIDL / HCR / IPC</li>
+            <li>ViaFly / DEX / .so</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="view-notes">
+    <b>读图要点</b>
+    <ul>
+      <li>地图按 arc42 的 12 章分成 4 组：上两行回答“系统是什么、怎么构建”，下两行回答“怎么部署运行、靠什么守住质量与风险”。</li>
+      <li>同一行三张卡片共享底色和轴线节点，按从左到右阅读；每张卡片的短要点都取自本报告，未补写报告之外的接口或时序。</li>
+      <li>带跳转按钮的卡片可直达分层、C4、时序与部署专项视图，文档章节与图表互相索引而不重复。</li>
+      <li>报告为离线静态逆向；运行时职责与跨进程交互以报告中的进程、组件和 Message.what 消息类型为依据。</li>
+    </ul>
+  </div>
+</section>
+
+<div class="view-nav" aria-label="上一视图 / 下一视图">
+  <button type="button" id="prevView">← 上一视图</button>
+  <button type="button" id="nextView">下一视图 →</button>
+</div>
+
+<footer class="foot">依据《架构与模块分析.md》整理。样本为手机已安装普通版对应的 APK，仅做离线静态逆向，未修改或重打包。图中流程为按报告职责整理的典型路径，运行时行为会随场景、动态下发资源和云端配置变化；所有具体数据以原报告为准。</footer>
+</main>
+<script>
+(function(){
+  const order=['c4','layered','dfd','sequence','dependency','deployment','er','arc42'];
+  const panels=[...document.querySelectorAll('.view-panel')];
+  const tabs=[...document.querySelectorAll('.tab')];
+  const prev=document.getElementById('prevView'), next=document.getElementById('nextView');
+  let current='c4';
+  function show(key,scroll){
+    if(!order.includes(key)) key='c4';
+    current=key;
+    panels.forEach(p=>{const on=p.dataset.view===key;p.hidden=!on;p.classList.toggle('active',on)});
+    tabs.forEach(t=>{const on=t.dataset.view===key;t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false')});
+    prev.disabled=order.indexOf(key)===0;
+    next.disabled=order.indexOf(key)===order.length-1;
+    if(location.hash!=='#'+key) history.replaceState(null,'','#'+key);
+    if(scroll) document.querySelector('.tabbar').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.view,false)));
+  prev.addEventListener('click',()=>{const i=order.indexOf(current);if(i>0)show(order[i-1],true)});
+  next.addEventListener('click',()=>{const i=order.indexOf(current);if(i<order.length-1)show(order[i+1],true)});
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-jump]');
+    if(b){show(b.dataset.jump,true)}
+  });
+  window.addEventListener('hashchange',()=>show(location.hash.slice(1)||'c4',false));
+  show(location.hash.slice(1)||'c4',false);
+})();
+</script>
+</body>
+</html>
