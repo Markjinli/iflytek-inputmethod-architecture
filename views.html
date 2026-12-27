@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>讯飞输入法 15.0.19｜8 种系统架构视图</title>
+<title>讯飞输入法 15.0.19｜8 种系统架构视图 + 原图对比</title>
 <style>
 :root{
   --ink:#17243a;--muted:#586b84;--line:#d6e0ec;--blue:#3478dc;--cyan:#159baa;
@@ -76,8 +76,8 @@ button{font:inherit;color:inherit}
 <main class="page">
 <header class="hero">
   <div class="eyebrow">iFlytek Input Method 15.0.19 · Architecture Views</div>
-  <h1>讯飞输入法系统架构：8 种可视化视图</h1>
-  <p>同一份静态分析报告，换成 8 个观察角度：系统由什么组成、如何分层、数据怎样流动、一次输入怎样调用、模块如何依赖、运行在哪些进程、数据实体如何关联，以及 arc42 文档全景。</p>
+  <h1>讯飞输入法系统架构：8 种视图 + 原图对比</h1>
+  <p>同一份静态分析报告，换成 8 个观察角度：系统由什么组成、如何分层、数据怎样流动、一次输入怎样调用、模块如何依赖、运行在哪些进程、数据实体如何关联，以及 arc42 文档全景。第 9 个标签页把它们与原架构逻辑图放在一起比较。</p>
   <div class="chips"><span class="chip">com.iflytek.inputmethod</span><span class="chip">Android · arm64-v8a</span><span class="chip">26 个 FIGI Bundle</span><span class="chip">约 14 个进程</span><span class="chip">31 个 Native .so</span></div>
 </header>
 
@@ -91,6 +91,7 @@ button{font:inherit;color:inherit}
     <button class="tab" role="tab" data-view="deployment" aria-selected="false"><span class="n">06</span>部署架构</button>
     <button class="tab" role="tab" data-view="er" aria-selected="false"><span class="n">07</span>实体关系</button>
     <button class="tab" role="tab" data-view="arc42" aria-selected="false"><span class="n">08</span>arc42</button>
+    <button class="tab" role="tab" data-view="compare" aria-selected="false"><span class="n">09</span>对比原图</button>
   </div>
 </nav>
 <div class="mobile-hint">手机端：图形区域可左右滑动查看完整内容</div>
@@ -2675,6 +2676,172 @@ button{font:inherit;color:inherit}
     </ul>
   </div>
 </section>
+<section class="view-panel" id="view-compare" data-view="compare">
+  <style>
+    #view-compare{color:var(--ink);}
+    #view-compare .view-head{display:block;}
+    #view-compare .view-head h2{margin:6px 0 8px;font-size:26px;line-height:1.25;letter-spacing:-.2px;}
+    #view-compare .view-head p{margin:0;max-width:900px;color:var(--muted);line-height:1.7;}
+    #view-compare .cmp-callout{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:14px 16px;border:1px solid #e4c18b;border-left:5px solid var(--orange);border-radius:12px;background:#fff8ee;color:#57462f;font-size:13px;line-height:1.65;}
+    #view-compare .cmp-callout b{color:#9a5b13;}
+    #view-compare .cmp-callout .tag{flex:0 0 auto;border-radius:99px;background:#f1c98f;color:#71420b;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap;}
+    #view-compare .cmp-section{margin-top:18px;}
+    #view-compare .cmp-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 9px;}
+    #view-compare .cmp-section-title h3{margin:0;font-size:17px;}
+    #view-compare .cmp-section-title span{color:var(--muted);font-size:12px;}
+    #view-compare .cmp-card{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 28px rgba(28,48,78,.05);padding:15px 16px;}
+    #view-compare .cmp-scroll{overflow-x:auto;}
+    #view-compare .cmp-matrix{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:12px;}
+    #view-compare .cmp-matrix th,#view-compare .cmp-matrix td{padding:9px 10px;border-bottom:1px solid #e7edf5;text-align:center;white-space:nowrap;}
+    #view-compare .cmp-matrix thead th{background:#f4f8fd;color:#3f5673;font-size:11px;font-weight:800;border-bottom:1px solid #d8e3f0;}
+    #view-compare .cmp-matrix thead th:first-child,#view-compare .cmp-matrix tbody th{text-align:left;}
+    #view-compare .cmp-matrix tbody th{font-weight:700;color:#243b58;background:#fbfdff;}
+    #view-compare .cmp-matrix tbody tr:last-child td,#view-compare .cmp-matrix tbody tr:last-child th{border-bottom:0;}
+    #view-compare .cmp-matrix .closest{background:#fff8ee;}
+    #view-compare .cmp-matrix .closest th{color:#955510;}
+    #view-compare .cmp-matrix .orig th{color:#1d5ba8;}
+    #view-compare .dot{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;font-size:12px;font-weight:800;line-height:1;}
+    #view-compare .dot.full{background:#dcebff;color:#2164bd;}
+    #view-compare .dot.part{background:#eef3f9;color:#7c8fa8;}
+    #view-compare .dot.none{background:#f7f9fc;color:#c1ccd9;}
+    #view-compare .cmp-legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 2px 0;color:var(--muted);font-size:11px;}
+    #view-compare .cmp-legend span{display:inline-flex;align-items:center;gap:5px;}
+    #view-compare .cmp-compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+    #view-compare .cmp-figure{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;}
+    #view-compare .cmp-figure.highlight{border-color:#e4bd86;box-shadow:0 10px 28px rgba(164,102,25,.08);}
+    #view-compare .cmp-figure-head{padding:13px 15px 10px;border-bottom:1px solid #e7edf5;background:#fbfdff;}
+    #view-compare .cmp-figure.highlight .cmp-figure-head{background:#fff9f0;}
+    #view-compare .cmp-badge{display:inline-block;border-radius:99px;padding:2px 8px;font-size:10px;font-weight:800;letter-spacing:.04em;margin-bottom:5px;}
+    #view-compare .cmp-badge.orig{background:#e5f0ff;color:#2164bd;}
+    #view-compare .cmp-badge.near{background:#fff0d8;color:#9a5b13;}
+    #view-compare .cmp-figure h4{margin:0;font-size:15px;}
+    #view-compare .cmp-figure .sub{color:var(--muted);font-size:11px;margin-top:2px;}
+    #view-compare .cmp-figure-body{padding:12px 15px 14px;font-size:12px;line-height:1.65;color:#42566f;}
+    #view-compare .cmp-figure-body dl{margin:0;}
+    #view-compare .cmp-figure-body dt{font-weight:800;color:#263f5d;margin-top:9px;}
+    #view-compare .cmp-figure-body dt:first-child{margin-top:0;}
+    #view-compare .cmp-figure-body dd{margin:2px 0 0;}
+    #view-compare .cmp-figure-body ul{margin:2px 0 0;padding-left:17px;}
+    #view-compare .cmp-figure-body li{margin:2px 0;}
+    #view-compare .cmp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+    #view-compare .cmp-view{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 13px 12px;display:flex;flex-direction:column;gap:8px;min-height:210px;}
+    #view-compare .cmp-view-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+    #view-compare .cmp-num{font-size:10px;font-weight:800;color:#7890aa;letter-spacing:.04em;}
+    #view-compare .cmp-view h4{margin:0;font-size:14px;}
+    #view-compare .cmp-pill{border-radius:99px;padding:2px 7px;font-size:10px;font-weight:700;background:#eef4fc;color:#4a6b95;}
+    #view-compare .cmp-pill.best{background:#fff0d8;color:#955510;}
+    #view-compare .cmp-view p{margin:0;color:#50647d;font-size:12px;line-height:1.58;}
+    #view-compare .cmp-view .pro{color:#2f6e54;}
+    #view-compare .cmp-view .con{color:#8a5a2e;}
+    #view-compare .cmp-view .pro b,#view-compare .cmp-view .con b{font-size:11px;letter-spacing:.03em;}
+    #view-compare .cmp-view .jump{margin-top:auto;align-self:flex-start;}
+    #view-compare .cmp-guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px;}
+    #view-compare .cmp-guide-item{border:1px dashed #c7d6e8;border-radius:12px;padding:11px 12px;background:#f9fbfe;font-size:12px;color:#4a5f79;}
+    #view-compare .cmp-guide-item b{display:block;color:#244d81;margin-bottom:2px;font-size:12px;}
+    #view-compare .cmp-guide-item .jump{margin-top:7px;padding:4px 8px;font-size:11px;}
+    #view-compare .view-notes{margin-top:14px;}
+    @media(max-width:900px){#view-compare .cmp-compare{grid-template-columns:1fr;}#view-compare .cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr));}#view-compare .cmp-guide{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media(max-width:560px){#view-compare .cmp-grid{grid-template-columns:1fr;}#view-compare .cmp-guide{grid-template-columns:1fr;}#view-compare .cmp-view{min-height:0;}#view-compare .cmp-callout{display:block;}#view-compare .cmp-callout .tag{display:inline-block;margin-bottom:7px;}}
+  </style>
+
+  <div class="view-head">
+    <span class="kicker">09 / View Comparison</span>
+    <h2>原架构逻辑图 vs 8 种架构视图</h2>
+    <p>最初的架构逻辑图是一张“混合式”总图：把启动装配、输入主链路、资源供给和独立进程支路放在同一页。下面比较它与 8 个专项视图的接近程度、区别和各自取舍。</p>
+  </div>
+
+  <div class="cmp-callout">
+    <span class="tag">结论</span>
+    <div><b>整体最接近的是 02 分层架构图</b>：同样用自上而下的层次组织模块，覆盖交互、业务、服务、引擎/数据和基础设施。<b>如果只看模块依赖关系，05 依赖关系图最接近</b>：它保留了原图里 FlyApp/FIGI → Bundle → Native → 资源 → 基础设施的主干，并补充了版本匹配、降级和 IPC/按需加载。原图本质上更接近“分层架构 + 依赖图 + 数据流”的混合体，而不是某一种单一视图。</div>
+  </div>
+
+  <div class="cmp-section">
+    <div class="cmp-section-title"><h3>覆盖维度对比</h3><span>看每个视图主要回答哪类问题</span></div>
+    <div class="cmp-card">
+      <div class="cmp-scroll">
+        <table class="cmp-matrix">
+          <thead><tr><th>视图</th><th>系统组成</th><th>分层边界</th><th>输入数据流</th><th>调用时序</th><th>模块依赖</th><th>进程部署</th><th>数据实体</th><th>文档治理</th></tr></thead>
+          <tbody>
+            <tr class="orig"><th>原架构逻辑图</th><td><span class="dot full" title="核心覆盖">●</span></td><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td></tr>
+            <tr><th>01 C4 模型</th><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td></tr>
+            <tr class="closest"><th>02 分层架构图</th><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td></tr>
+            <tr><th>03 数据流图</th><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td></tr>
+            <tr><th>04 时序图</th><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td></tr>
+            <tr class="closest"><th>05 依赖关系图</th><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td></tr>
+            <tr><th>06 部署架构图</th><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot part">◐</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td></tr>
+            <tr><th>07 实体关系图</th><td><span class="dot part">◐</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot none">○</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td></tr>
+            <tr><th>08 arc42 文档地图</th><td><span class="dot full">●</span></td><td><span class="dot full">●</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot part">◐</span></td><td><span class="dot full">●</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cmp-legend"><span><i class="dot full">●</i>核心覆盖</span><span><i class="dot part">◐</i>部分涉及</span><span><i class="dot none">○</i>未展开</span><span>判断依据：各视图的设计主题与当前页面实际内容，不是量化评分。</span></div>
+    </div>
+  </div>
+
+  <div class="cmp-section">
+    <div class="cmp-section-title"><h3>最接近的两个：和原图具体差在哪</h3><span>原图是混合总图，02 和 05 各自继承了一半</span></div>
+    <div class="cmp-compare">
+      <article class="cmp-figure highlight">
+        <div class="cmp-figure-head"><span class="cmp-badge near">最接近 · 整体结构</span><h4>02 分层架构图</h4><div class="sub">继承原图的“自上而下分层”视觉语法</div></div>
+        <div class="cmp-figure-body"><dl>
+          <dt>相同点</dt><dd>都用水平层组织系统；都把 FlyIME/键盘放上层、smartengine/JNI/词典放中下层、Android/SDK 放底层；都标出层间调用方向。</dd>
+          <dt>区别</dt><dd>原图多了“启动装配链”（FlyApp → FIGI → Bundle → Android 组件）和“输入主链路”（编辑框 → FlyIME → 候选上屏）；分层图把它们压成层级关系，没有展开一次输入的过程。</dd>
+          <dt>优点</dt><dd>职责边界最清楚，适合先讲“系统分几层、每层负责什么”；横切能力单独成栏，容易被非开发读者理解。</dd>
+          <dt>局限</dt><dd>看不到具体调用顺序、进程数量、版本降级和模块耦合细节；只列代表性模块，不能替代依赖图。</dd>
+        </dl></div>
+      </article>
+      <article class="cmp-figure highlight">
+        <div class="cmp-figure-head"><span class="cmp-badge near">最接近 · 模块关系</span><h4>05 依赖关系图</h4><div class="sub">继承原图的“模块主干 + 依赖方向”</div></div>
+        <div class="cmp-figure-body"><dl>
+          <dt>相同点</dt><dd>都保留 FlyApp/FIGI → Bundle → Native 引擎 → 词典/模型资源 → 基础设施的主干；都体现 main、smartengine、settingsnew、mmp 等关键节点和跨进程支路。</dd>
+          <dt>区别</dt><dd>原图用横向分区同时讲启动、输入和功能支路；依赖图改成从左到右的 DAG，重点变成“谁依赖谁、谁是耦合枢纽”，并补充 `lib.*.api` 版本匹配、`BundleDegradeItem` 降级、IPC/按需加载。</dd>
+          <dt>优点</dt><dd>最适合分析耦合、改动影响面、版本兼容和模块边界；能看到 search 的旧 API 声明这类具体风险点。</dd>
+          <dt>局限</dt><dd>图更密，非技术读者不容易读；不展示输入数据如何流动、用户如何操作、候选如何上屏。</dd>
+        </dl></div>
+      </article>
+      <article class="cmp-figure">
+        <div class="cmp-figure-head"><span class="cmp-badge orig">原图</span><h4>架构逻辑图</h4><div class="sub">一张图同时讲组成、主链路和支路</div></div>
+        <div class="cmp-figure-body"><dl>
+          <dt>它的独特价值</dt><dd>一页就能建立全局心智模型：先看 FlyApp/FIGI 怎么装配，再沿编辑框 → FlyIME → smartengine → 候选上屏看主链路，最后看语音、AI、设置、内容和 IPC 支路。</dd>
+          <dt>优点</dt><dd>信息密度高，适合作为总览和讨论底图；模块、数据流、进程和基础设施都在同一张图里，不需要来回切换。</dd>
+          <dt>局限</dt><dd>线条和箭头多，初看容易迷失；没有时间轴，不展开调用顺序；版本依赖、数据实体、质量风险等只能点到为止；手机端需要横向滚动。</dd>
+          <dt>定位</dt><dd>总览图 / 讨论图，不等于严格的分层图、时序图或部署图。</dd>
+        </dl></div>
+      </article>
+    </div>
+  </div>
+
+  <div class="cmp-section">
+    <div class="cmp-section-title"><h3>8 个视图各自的优缺点</h3><span>按“回答什么问题”来选，而不是按图好不好看</span></div>
+    <div class="cmp-grid">
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">01</span><h4>C4 模型</h4><span class="cmp-pill">逐层放大</span></div><p>从系统上下文一路放大到容器、组件、代码，适合讲清“边界和层次”。</p><p class="pro"><b>优点</b>：由外到内，适合新人入门和跨团队对齐；层级边界明确。</p><p class="con"><b>局限</b>：纵向很长；不是运行时主链路，L4 只能映射代表类，不能覆盖全部代码。</p><button type="button" class="jump" data-jump="c4">打开 01 C4 模型 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">02</span><h4>分层架构图</h4><span class="cmp-pill best">整体最接近原图</span></div><p>按交互、业务、服务、引擎/数据、基础设施分层，并单列横切能力。</p><p class="pro"><b>优点</b>：职责边界最清楚，一屏看懂系统怎么分层；适合作为架构总览。</p><p class="con"><b>局限</b>：不展开一次输入的流程，也看不到启动装配链、进程数和版本降级细节。</p><button type="button" class="jump" data-jump="layered">打开 02 分层架构 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">03</span><h4>数据流图</h4><span class="cmp-pill">数据去向</span></div><p>用外部实体、处理过程、数据存储描述数据从哪里来、经过什么处理、到哪里去。</p><p class="pro"><b>优点</b>：能看清本地词库、用户词库、云热词缓存的分工；明确“没有 SQLite 数据库”。</p><p class="con"><b>局限</b>：不表达调用先后和进程部署；处理过程是职责级抽象，不落到方法调用。</p><button type="button" class="jump" data-jump="dfd">打开 03 数据流图 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">04</span><h4>时序图</h4><span class="cmp-pill">一次请求</span></div><p>按时间顺序展示一次拼音输入如何经过 FlyIME、smartengine、JNI 和词典资源，再上屏。</p><p class="pro"><b>优点</b>：最直观地看到“先调用谁、再调用谁”，适合调试、评审和讲清主链路。</p><p class="con"><b>局限</b>：只覆盖一个典型场景；报告没有方法级时序，图中是职责级典型流程，不是精确抓包。</p><button type="button" class="jump" data-jump="sequence">打开 04 时序图 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">05</span><h4>依赖关系图</h4><span class="cmp-pill best">依赖最接近原图</span></div><p>展示入口、Bundle、Native、资源和基础设施之间的依赖方向与耦合枢纽。</p><p class="pro"><b>优点</b>：最适合看耦合热点、版本匹配/降级和改动影响面；补充了 API 版本偏差。</p><p class="con"><b>局限</b>：信息密度高，非技术读者难读；不展示用户输入和候选上屏的数据流。</p><button type="button" class="jump" data-jump="dependency">打开 05 依赖关系 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">06</span><h4>部署架构图</h4><span class="cmp-pill">进程与设备</span></div><p>把主进程、settings、assist、mmp、speechnote、aitalk 等放进 Android 设备边界，标出 Binder/AIDL 和 HTTPS。</p><p class="pro"><b>优点</b>：清楚回答“东西跑在哪里、进程怎么隔离、如何通信、共享什么存储”。</p><p class="con"><b>局限</b>：不展开模块内部逻辑；14 个进程是报告概览，图中只列主要进程。</p><button type="button" class="jump" data-jump="deployment">打开 06 部署架构 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">07</span><h4>实体关系图</h4><span class="cmp-pill">逻辑数据模型</span></div><p>把 Bundle 清单、词典资产、可解码词条、用户词库和云端热词画成逻辑实体关系。</p><p class="pro"><b>优点</b>：能看清静态资源与运行期数据的边界；明确区分 APK 资产、私有目录和云端下发。</p><p class="con"><b>局限</b>：不是物理数据库表，APK 内没有 SQLite；不表达运行时调用和部署。</p><button type="button" class="jump" data-jump="er">打开 07 实体关系 →</button></article>
+      <article class="cmp-view"><div class="cmp-view-top"><span class="cmp-num">08</span><h4>arc42 文档地图</h4><span class="cmp-pill">文档全景</span></div><p>把 12 个章节铺成一页：目标、约束、上下文、方案、构建块、运行时、部署、横切、决策、质量、风险、术语。</p><p class="pro"><b>优点</b>：最适合写架构文档、做评审清单和追踪风险；能跳到其他专项视图。</p><p class="con"><b>局限</b>：它是文档索引，不是一张关系图；每章只能给要点，细节仍需专项视图和原报告。</p><button type="button" class="jump" data-jump="arc42">打开 08 arc42 →</button></article>
+    </div>
+  </div>
+
+  <div class="cmp-section">
+    <div class="cmp-section-title"><h3>怎么选</h3><span>从问题出发，而不是从图出发</span></div>
+    <div class="cmp-guide">
+      <div class="cmp-guide-item"><b>想快速建立全局印象</b>看原架构逻辑图：一页覆盖启动、主链路、资源和进程支路。<button type="button" class="jump" data-jump="layered">也可以先看 02 分层 →</button></div>
+      <div class="cmp-guide-item"><b>想讲清职责分层</b>用 02 分层架构图；它最接近原图的整体结构，边界最清楚。<button type="button" class="jump" data-jump="layered">打开 02 分层 →</button></div>
+      <div class="cmp-guide-item"><b>想查耦合和版本兼容</b>用 05 依赖关系图；它最接近原图的模块关系，并补充了降级细节。<button type="button" class="jump" data-jump="dependency">打开 05 依赖 →</button></div>
+      <div class="cmp-guide-item"><b>想解释一次输入怎么完成</b>先用 03 数据流图看数据去向，再用 04 时序图看调用顺序。<button type="button" class="jump" data-jump="sequence">打开 04 时序 →</button></div>
+    </div>
+  </div>
+
+  <div class="view-notes"><b>读图要点</b><ul>
+    <li><b>相似度不是评分：</b>矩阵里的“核心覆盖/部分涉及/未展开”按各视图的设计主题和当前页面内容判断，用来说明视角差异。</li>
+    <li><b>为什么 02 最接近：</b>原图和 02 都是自上而下的层级组织；02 把原图的“启动装配、输入链路、资源供给、独立进程”重新归并成五层和横切能力，牺牲了流程细节，换来了更清楚的职责边界。</li>
+    <li><b>为什么 05 也最接近：</b>如果关注的是模块之间“谁依赖谁”，05 比 02 更接近原图的主干关系，并且用实线/虚线区分 API/JNI 依赖与 IPC/按需加载。</li>
+    <li><b>原图不可替代：</b>它把组成、主链路和支路放在同一页，适合当讨论底图；8 个视图则把同一份报告拆成可分别深入检查的视角，适合按问题取用。</li>
+  </ul></div>
+</section>
 
 <div class="view-nav" aria-label="上一视图 / 下一视图">
   <button type="button" id="prevView">← 上一视图</button>
@@ -2685,7 +2852,7 @@ button{font:inherit;color:inherit}
 </main>
 <script>
 (function(){
-  const order=['c4','layered','dfd','sequence','dependency','deployment','er','arc42'];
+  const order=['c4','layered','dfd','sequence','dependency','deployment','er','arc42','compare'];
   const panels=[...document.querySelectorAll('.view-panel')];
   const tabs=[...document.querySelectorAll('.tab')];
   const prev=document.getElementById('prevView'), next=document.getElementById('nextView');
